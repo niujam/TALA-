@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Ndrysho email-in më poshtë nëse në Firebase Auth > Users ke email tjetër për adminin
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'avnihasa40@gmail.com';
+    }
+
+    // 1. Flota e makinave — publike për lexim, vetëm admini shton/ndryshon/fshin
+    match /cars/{carId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 2. Porositë private (përmbajnë emër + telefon të klientit)
+    //    Klientët vetëm krijojnë porosi të reja; vetëm admini i lexon/ndryshon/fshin
+    match /orders/{orderId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if
+        request.resource.data.keys().hasAll([
+          'carId', 'makina', 'cmimi', 'emri', 'telefoni',
+          'nisja', 'kthimi', 'dite', 'totali', 'confirmCode', 'status'
+        ])
+        && request.resource.data.status == 'në pritje'
+        && request.resource.data.carId is string && request.resource.data.carId.size() > 0
+        && request.resource.data.makina is string && request.resource.data.makina.size() > 0
+        && request.resource.data.emri is string && request.resource.data.emri.size() >= 2 && request.resource.data.emri.size() <= 100
+        && request.resource.data.telefoni is string && request.resource.data.telefoni.size() >= 6 && request.resource.data.telefoni.size() <= 30
+        && request.resource.data.nisja is string && request.resource.data.kthimi is string
+        && request.resource.data.dite is number && request.resource.data.dite > 0 && request.resource.data.dite <= 365
+        && request.resource.data.totali is number && request.resource.data.totali > 0
+        && request.resource.data.confirmCode is string
+        && request.resource.data.confirmCode.matches('^RENT-[A-Z0-9]{4}$');
+    }
+
+    // 3. Rezervimet publike (PA emër dhe PA telefon) — për Track Order & kontroll datash
+    match /bookings_public/{code} {
+      allow read: if true;
+      allow update, delete: if isAdmin();
+      allow create: if
+        code.matches('^RENT-[A-Z0-9]{4}$')
+        && !exists(/databases/$(database)/documents/bookings_public/$(code))
+        && request.resource.data.confirmCode == code
+        && request.resource.data.status == 'në pritje'
+        && !('emri' in request.resource.data)
+        && !('telefoni' in request.resource.data)
+        && request.resource.data.carId is string && request.resource.data.carId.size() > 0
+        && request.resource.data.makina is string && request.resource.data.makina.size() > 0
+        && request.resource.data.nisja is string && request.resource.data.kthimi is string
+        && request.resource.data.dite is number && request.resource.data.dite > 0
+        && request.resource.data.totali is number && request.resource.data.totali > 0;
+    }
+
+    // Blloko çdo koleksion tjetër të paautorizuar
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
