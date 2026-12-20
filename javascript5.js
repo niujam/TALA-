@@ -73,7 +73,12 @@ const STRINGS = {
     toastDeleted:      "🗑️ Makina u fshi!",
     toastAdded:        (n) => `✅ Makina "${n}" u shtua!`,
     toastFillAll:      "⚠️ Plotëso të gjitha fushat!",
+    toastAcceptTerms:  "⚠️ Duhet të pranosh Kushtet e Qerasë!",
     toastBadDates:     "⚠️ Datat nuk janë të vlefshme!",
+    bookedLoading:     "⏳ Duke kontrolluar datat e lira...",
+    bookedNone:        "✅ Kjo makinë është e lirë për të gjitha datat e ardhshme!",
+    bookedTitle:       "📅 Data tashmë të rezervuara:",
+    docReminder:       "🪪 Për përgatitjen e kontratës dhe dorëzimin e makinës, dërgo në WhatsApp foton e Kartës së Identitetit/Pasaportës + Patentës (dhe Location nëse zgjedh dorëzim në adresë).",
     toastUploadErr:    "❌ Gabim gjatë ngarkimit!",
     toastSaveErr:      "❌ Gabim dërgimi. Provo përsëri.",
     toastUnauth:       "❌ Nuk jeni i autorizuar!",
@@ -126,7 +131,12 @@ const STRINGS = {
     toastDeleted:      "🗑️ Car deleted!",
     toastAdded:        (n) => `✅ Car "${n}" added!`,
     toastFillAll:      "⚠️ Please fill all fields!",
+    toastAcceptTerms:  "⚠️ Please accept the Rental Terms!",
     toastBadDates:     "⚠️ Invalid dates!",
+    bookedLoading:     "⏳ Checking available dates...",
+    bookedNone:        "✅ This car is available for all upcoming dates!",
+    bookedTitle:       "📅 Already booked dates:",
+    docReminder:       "🪪 To prepare your rental contract and car handover, please send a photo of your ID/Passport + Driving Licence on WhatsApp (and your live location if you requested delivery).",
     toastUploadErr:    "❌ Upload error!",
     toastSaveErr:      "❌ Send error. Try again.",
     toastUnauth:       "❌ Not authorized!",
@@ -759,10 +769,14 @@ function initModalsAndKeys() {
   });
   document.getElementById('closeModal')?.addEventListener('click', closeModal);
 
-  // Edit car modal backdrop click
+  // Edit car modal & Contract modal backdrop click
   const editModal = document.getElementById('editCarModal');
   editModal?.addEventListener('click', e => {
     if (e.target === editModal) window.closeEditCarModal();
+  });
+  const contractModal = document.getElementById('contractModal');
+  contractModal?.addEventListener('click', e => {
+    if (e.target === contractModal) window.closeContractModal();
   });
 
   // Global keyboard shortcuts
@@ -770,6 +784,7 @@ function initModalsAndKeys() {
     if (e.key === 'Escape') {
       closeModal();
       window.closeEditCarModal();
+      window.closeContractModal();
       window.closeImageModal();
       closeDrawer();
     } else if (lightboxCar && e.key === 'ArrowRight') {
@@ -785,6 +800,63 @@ function initModalsAndKeys() {
 // ─────────────────────────────────────────────────────────────
 let selId = null, selName = '', selPrice = 0, lastConfirmCode = '';
 
+async function loadBookedDatesForCar(carId) {
+  const box = document.getElementById('bookedDatesNotice');
+  if (!box) return;
+  box.className = 'booked-dates-box';
+  box.textContent = S.bookedLoading;
+
+  const today = new Date().toISOString().split('T')[0];
+  const ranges = [];
+  const collect = (snap) => {
+    snap.forEach(d => {
+      const o = d.data();
+      if (orderStatusKey(o.status) === 'cancelled') return;
+      if (o.nisja && o.kthimi && o.kthimi >= today) {
+        const key = `${o.nisja}|${o.kthimi}`;
+        if (!ranges.some(r => r.key === key)) ranges.push({ key, nisja: o.nisja, kthimi: o.kthimi });
+      }
+    });
+  };
+
+  try {
+    collect(await getDocs(query(collection(db, 'bookings_public'), where('carId', '==', carId))));
+  } catch (_) {}
+  if (ranges.length === 0) {
+    try {
+      collect(await getDocs(query(collection(db, 'orders'), where('carId', '==', carId))));
+    } catch (_) {}
+  }
+
+  if (ranges.length === 0) {
+    box.className = 'booked-dates-box all-free';
+    box.textContent = S.bookedNone;
+    return;
+  }
+
+  ranges.sort((a, b) => a.nisja.localeCompare(b.nisja));
+  box.className = 'booked-dates-box has-bookings';
+  box.innerHTML = `<strong>${S.bookedTitle}</strong><div class="booked-pill-list">${ranges
+    .map(r => `<span class="booked-pill">${esc(r.nisja)} → ${esc(r.kthimi)}</span>`)
+    .join('')}</div>`;
+}
+
+function updateAddressVisibility() {
+  const loc = document.getElementById('pickupLocation')?.value || '';
+  const wrap = document.getElementById('customAddressWrap');
+  const inp  = document.getElementById('customAddress');
+  if (!wrap) return;
+  const needsExtra = loc.includes('Adresë') || loc.includes('Rinas');
+  wrap.style.display = needsExtra ? 'flex' : 'none';
+  if (inp) {
+    if (loc.includes('Rinas')) {
+      inp.placeholder = lang === 'al' ? 'Nr. i fluturimit (opsionale, psh. W4 3812)' : 'Flight number (optional, e.g. W4 3812)';
+    } else {
+      inp.placeholder = lang === 'al' ? 'Shkruaj hotelin, rrugën ose zonën e dorëzimit' : 'Enter hotel name, street, or delivery area';
+    }
+  }
+}
+
 window.openModal = function(carId, carName, price) {
   selId = carId;
   selName = carName;
@@ -799,6 +871,13 @@ window.openModal = function(carId, carName, price) {
   setVal('clientPhone', '');
   setVal('startDate', '');
   setVal('endDate', '');
+  setVal('pickupTime', '10:00');
+  setVal('pickupLocation', 'Zyra jonë (Falas)');
+  setVal('customAddress', '');
+  setVal('paymentMethod', 'Cash në dorëzim');
+  const termsEl = document.getElementById('acceptTerms');
+  if (termsEl) termsEl.checked = false;
+  updateAddressVisibility();
 
   const startEl = document.getElementById('startDate');
   const endEl   = document.getElementById('endDate');
@@ -819,6 +898,8 @@ window.openModal = function(carId, carName, price) {
 
   const m = document.getElementById('reservationModal');
   if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+
+  loadBookedDatesForCar(carId);
 };
 
 function closeModal() {
@@ -909,8 +990,15 @@ window.procesiRezervimit = async function() {
   const telefoni = document.getElementById('clientPhone')?.value.trim();
   const nisja    = document.getElementById('startDate')?.value;
   const kthimi   = document.getElementById('endDate')?.value;
+  const ora      = document.getElementById('pickupTime')?.value || '10:00';
+  const vendi    = document.getElementById('pickupLocation')?.value || 'Zyra jonë (Falas)';
+  const adresa   = document.getElementById('customAddress')?.value.trim() || '';
+  const pagesa   = document.getElementById('paymentMethod')?.value || 'Cash në dorëzim';
+  const termsOk  = document.getElementById('acceptTerms')?.checked ?? true;
 
   if (!emri || !telefoni || !nisja || !kthimi) { showToast(S.toastFillAll); return; }
+  if (vendi.includes('Adresë') && !adresa) { showToast(S.toastFillAll); return; }
+  if (!termsOk) { showToast(S.toastAcceptTerms); return; }
 
   const dite = Math.round((new Date(kthimi + 'T00:00:00') - new Date(nisja + 'T00:00:00')) / 86400000);
   if (dite <= 0) { showToast(S.toastBadDates); return; }
@@ -928,7 +1016,7 @@ window.procesiRezervimit = async function() {
   }
 
   try {
-    // 1. Save full private booking in 'orders'
+    // 1. Save full private booking in 'orders' (including time, delivery location, payment method)
     await addDoc(collection(db, 'orders'), {
       carId: selId,
       makina: selName,
@@ -937,6 +1025,10 @@ window.procesiRezervimit = async function() {
       telefoni,
       nisja,
       kthimi,
+      ora,
+      vendi,
+      adresa,
+      pagesa,
       dite,
       totali,
       confirmCode,
@@ -944,7 +1036,7 @@ window.procesiRezervimit = async function() {
       timestamp: serverTimestamp()
     });
 
-    // 2. Save privacy-safe public tracking/availability doc (no phone or full name)
+    // 2. Save privacy-safe public tracking/availability doc (no phone, name, or address)
     try {
       await setDoc(doc(db, 'bookings_public', confirmCode), {
         carId: selId,
@@ -957,9 +1049,7 @@ window.procesiRezervimit = async function() {
         status: 'në pritje',
         timestamp: serverTimestamp()
       });
-    } catch (_) {
-      // If Firestore rules don't include bookings_public yet, don't fail the booking
-    }
+    } catch (_) {}
 
     lastConfirmCode = confirmCode;
 
@@ -968,13 +1058,31 @@ window.procesiRezervimit = async function() {
     setText('confirmCodeDisplay', confirmCode);
     setText('codeLabelText', S.codeLabel);
     setText('codeSubText', S.codeSub);
+    setText('docReminderNote', S.docReminder);
     setText('copyCodeBtn', S.copyCodeBtn);
 
+    const locText = adresa ? `${vendi} (${adresa})` : vendi;
     const waBtn = document.getElementById('waClientConfirm');
     if (waBtn) {
       const waMsg = lang === 'al'
-        ? `Përshëndetje MakinaMeQera! Sapo bëra një rezervim:\n🚗 Makina: ${selName}\n📅 Datat: ${nisja} → ${kthimi} (${dite} ditë)\n💰 Totali: €${totali}\n🔑 Kodi: ${confirmCode}\n👤 Emri: ${emri}`
-        : `Hello MakinaMeQera! I just made a booking:\n🚗 Car: ${selName}\n📅 Dates: ${nisja} → ${kthimi} (${dite} days)\n💰 Total: €${totali}\n🔑 Code: ${confirmCode}\n👤 Name: ${emri}`;
+        ? `Përshëndetje MakinaMeQera! Sapo bëra një rezervim:\n` +
+          `🚗 Makina: ${selName}\n` +
+          `📅 Datat: ${nisja} (${ora}) → ${kthimi} (${dite} ditë)\n` +
+          `📍 Marrja: ${locText}\n` +
+          `💳 Pagesa: ${pagesa}\n` +
+          `💰 Totali: €${totali}\n` +
+          `🔑 Kodi: ${confirmCode}\n` +
+          `👤 Emri: ${emri}\n\n` +
+          `Bashkëngjitur po dërgoj foton e ID/Pasaportës dhe Patentës për kontratën.`
+        : `Hello MakinaMeQera! I just made a booking:\n` +
+          `🚗 Car: ${selName}\n` +
+          `📅 Dates: ${nisja} (${ora}) → ${kthimi} (${dite} days)\n` +
+          `📍 Pickup: ${locText}\n` +
+          `💳 Payment: ${pagesa}\n` +
+          `💰 Total: €${totali}\n` +
+          `🔑 Code: ${confirmCode}\n` +
+          `👤 Name: ${emri}\n\n` +
+          `Sending my ID/Passport & Driving Licence photos below for the rental contract.`;
       waBtn.href = `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(waMsg)}`;
       waBtn.textContent = S.waConfirmBtn;
     }
@@ -1430,6 +1538,10 @@ function renderOrders() {
     const waBtn = wa ? `<a class="wa-btn" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>` : '';
     const oid   = esc(o.id);
     const code  = esc(o.confirmCode || '');
+    const timeStr = o.ora ? ` (${esc(o.ora)})` : '';
+    const locStr  = o.vendi ? `<div>📍 ${esc(o.vendi)}${o.adresa ? ` · ${esc(o.adresa)}` : ''}</div>` : '';
+    const payStr  = o.pagesa ? `<div>💳 ${esc(o.pagesa)}</div>` : '';
+    const docStr  = (o.docId || o.plate) ? `<div>🪪 ID: ${esc(o.docId || '—')} · 🚘 Targa: ${esc(o.plate || '—')}</div>` : '';
     return `
       <div class="order-card">
         <div class="order-head">
@@ -1437,12 +1549,16 @@ function renderOrders() {
           <span class="order-badge ${key}">${badge}</span>
         </div>
         <div>👤 ${esc(o.emri || '—')} · 📞 <a href="tel:${esc(o.telefoni || '')}">${esc(o.telefoni || '—')}</a></div>
-        <div>📅 ${esc(o.nisja || '—')} → ${esc(o.kthimi || '—')} · ${esc(o.dite || '?')} ditë · 💰 €${esc(o.totali ?? '—')}</div>
+        <div>📅 ${esc(o.nisja || '—')}${timeStr} → ${esc(o.kthimi || '—')} · ${esc(o.dite || '?')} ditë · 💰 €${esc(o.totali ?? '—')}</div>
+        ${locStr}
+        ${payStr}
+        ${docStr}
         <div>🔑 Kodi: <strong>${code || '—'}</strong></div>
         <div class="order-actions">
           <button type="button" onclick="setOrderStatus('${oid}','konfirmuar','${code}')">✅ Konfirmo</button>
           <button type="button" onclick="setOrderStatus('${oid}','anuluar','${code}')">❌ Anulo</button>
           <button type="button" onclick="setOrderStatus('${oid}','në pritje','${code}')">⏳ Në pritje</button>
+          <button type="button" class="contract-btn" onclick="openContractModal('${oid}')">📄 Kontrata</button>
           <button type="button" onclick="deleteOrder('${oid}','${code}')">🗑️ Fshi</button>
           ${waBtn}
         </div>
@@ -1551,8 +1667,240 @@ function initScrollReveal() {
 }
 
 // ─────────────────────────────────────────────────────────────
+//  15B. ADMIN — DIGITAL RENTAL CONTRACT GENERATOR + SIGNATURE
+// ─────────────────────────────────────────────────────────────
+let contractOrder = null;
+let sigHasInk = false;
+
+function initSignaturePad() {
+  const canvas = document.getElementById('sigCanvas');
+  if (!canvas || canvas.dataset.wired) return;
+  canvas.dataset.wired = '1';
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+
+  const resizeCanvas = () => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0) {
+      canvas.width  = Math.round(rect.width * 2);
+      canvas.height = Math.round(rect.height * 2);
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.lineWidth   = 2.2;
+      ctx.lineCap     = 'round';
+      ctx.lineJoin    = 'round';
+      ctx.strokeStyle = '#0f172a';
+    }
+  };
+  canvas._resize = resizeCanvas;
+
+  const getPos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const pt = e.touches ? e.touches[0] : e;
+    return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+  };
+
+  const start = (e) => {
+    e.preventDefault();
+    drawing = true;
+    sigHasInk = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  };
+  const move = (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  };
+  const end = () => { drawing = false; };
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  canvas.addEventListener('touchend', end);
+}
+
+window.clearSignature = function() {
+  const canvas = document.getElementById('sigCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  sigHasInk = false;
+};
+
+window.openContractModal = function(orderId) {
+  if (!currentUser) return;
+  const o = allOrders.find(x => x.id === orderId);
+  if (!o) return;
+  contractOrder = o;
+
+  const locFull = o.vendi ? `${o.vendi}${o.adresa ? ` (${o.adresa})` : ''}` : 'Zyra jonë';
+  const sum = document.getElementById('contractSummary');
+  if (sum) {
+    sum.innerHTML = `
+      <div><strong>Kodi:</strong> ${esc(o.confirmCode || '—')} &nbsp;·&nbsp; <strong>Makina:</strong> ${esc(o.makina || '—')}</div>
+      <div><strong>Klienti:</strong> ${esc(o.emri || '—')} &nbsp;·&nbsp; <strong>Tel:</strong> ${esc(o.telefoni || '—')}</div>
+      <div><strong>Periudha:</strong> ${esc(o.nisja || '—')} (${esc(o.ora || '10:00')}) → ${esc(o.kthimi || '—')} (${esc(o.dite || '?')} ditë)</div>
+      <div><strong>Dorëzimi:</strong> ${esc(locFull)} &nbsp;·&nbsp; <strong>Pagesa:</strong> ${esc(o.pagesa || 'Cash në dorëzim')}</div>
+      <div><strong>Totali:</strong> €${esc(o.totali ?? '—')}</div>
+    `;
+  }
+
+  setVal('cDocId',   o.docId     || '');
+  setVal('cLicense', o.licenseNo || '');
+  setVal('cPlate',   o.plate     || '');
+  setVal('cDeposit', o.deposit   ?? '100');
+  setVal('cFuelKm',  o.fuelKm    || 'Full / 0 km');
+
+  const m = document.getElementById('contractModal');
+  if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+
+  initSignaturePad();
+  const canvas = document.getElementById('sigCanvas');
+  if (canvas && canvas._resize) canvas._resize();
+  sigHasInk = false;
+};
+
+window.closeContractModal = function() {
+  const m = document.getElementById('contractModal');
+  if (m && m.style.display !== 'none') {
+    m.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  contractOrder = null;
+};
+
+window.saveContractDetails = async function() {
+  if (!currentUser || !contractOrder) return;
+  const docId     = document.getElementById('cDocId')?.value.trim() || '';
+  const licenseNo = document.getElementById('cLicense')?.value.trim() || '';
+  const plate     = document.getElementById('cPlate')?.value.trim().toUpperCase() || '';
+  const deposit   = document.getElementById('cDeposit')?.value.trim() || '0';
+  const fuelKm    = document.getElementById('cFuelKm')?.value.trim() || '';
+
+  try {
+    await updateDoc(doc(db, 'orders', contractOrder.id), { docId, licenseNo, plate, deposit, fuelKm });
+    Object.assign(contractOrder, { docId, licenseNo, plate, deposit, fuelKm });
+    showToast('💾 Të dhënat e kontratës u ruajtën!');
+    renderOrders();
+  } catch (err) {
+    console.error('saveContractDetails:', err);
+    showToast('❌ Gabim gjatë ruajtjes!');
+  }
+};
+
+window.printContractPDF = function() {
+  if (!contractOrder) return;
+  const o = contractOrder;
+  const docId     = document.getElementById('cDocId')?.value.trim() || '___________________';
+  const licenseNo = document.getElementById('cLicense')?.value.trim() || '___________________';
+  const plate     = document.getElementById('cPlate')?.value.trim().toUpperCase() || '___________';
+  const deposit   = document.getElementById('cDeposit')?.value.trim() || '0';
+  const fuelKm    = document.getElementById('cFuelKm')?.value.trim() || '___________';
+  const locFull   = o.vendi ? `${o.vendi}${o.adresa ? ` (${o.adresa})` : ''}` : 'Zyra jonë';
+  const todayStr  = new Date().toLocaleDateString('sq-AL');
+
+  const canvas = document.getElementById('sigCanvas');
+  const sigImg = (canvas && sigHasInk)
+    ? `<img src="${canvas.toDataURL('image/png')}" style="max-height:70px;display:block;margin:6px auto 0;">`
+    : '<div style="height:52px;"></div>';
+
+  const win = window.open('', '_blank');
+  if (!win) { showToast('⚠️ Lejo pop-up për të printuar PDF!'); return; }
+
+  win.document.write(`<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8">
+  <title>Kontratë Qiraje — ${esc(o.confirmCode || '')}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #111827; max-width: 780px; margin: 20px auto; padding: 24px; line-height: 1.55; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1d4ed8; padding-bottom: 12px; margin-bottom: 18px; }
+    .hdr h1 { margin: 0; font-size: 22px; color: #1d4ed8; }
+    .hdr p  { margin: 3px 0 0; font-size: 13px; color: #4b5563; }
+    .meta { text-align: right; font-size: 13px; }
+    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.8px; color: #1d4ed8; margin: 18px 0 8px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 14px; }
+    td { border: 1px solid #d1d5db; padding: 8px 11px; }
+    td.lbl { width: 34%; background: #f3f4f6; font-weight: 700; color: #1f2937; }
+    .terms { font-size: 12.5px; color: #374151; background: #f9fafb; border: 1px solid #e5e7eb; padding: 12px 15px; border-radius: 8px; }
+    .terms li { margin-bottom: 5px; }
+    .sigs { display: flex; justify-content: space-between; gap: 30px; margin-top: 34px; }
+    .sig-box { flex: 1; text-align: center; }
+    .sig-line { border-top: 1px solid #111827; padding-top: 6px; font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .no-print { margin-top: 24px; text-align: center; }
+    .no-print button { padding: 11px 24px; background: #1d4ed8; color: #fff; border: none; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    @media print { .no-print { display: none; } body { margin: 0; padding: 12px; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <h1>🚗 MakinaMeQera — Kontratë Qiraje</h1>
+      <p>Rent-a-Car Albania · Tel/WhatsApp: +355 67 584 1006 · avnihasa40@gmail.com</p>
+    </div>
+    <div class="meta">
+      <div><strong>Nr. Kontrate:</strong> ${esc(o.confirmCode || '—')}</div>
+      <div><strong>Data:</strong> ${esc(todayStr)}</div>
+    </div>
+  </div>
+
+  <h2>1. Të dhënat e Qiramarrësit (Klienti)</h2>
+  <table>
+    <tr><td class="lbl">Emri &amp; Mbiemri</td><td>${esc(o.emri || '—')}</td></tr>
+    <tr><td class="lbl">Telefoni / WhatsApp</td><td>${esc(o.telefoni || '—')}</td></tr>
+    <tr><td class="lbl">Nr. Karte Identiteti / Pasaporte</td><td>${esc(docId)}</td></tr>
+    <tr><td class="lbl">Nr. Leje Drejtimi (Patenta)</td><td>${esc(licenseNo)}</td></tr>
+  </table>
+
+  <h2>2. Të dhënat e Automjetit &amp; Qirasë</h2>
+  <table>
+    <tr><td class="lbl">Automjeti</td><td>${esc(o.makina || '—')} &nbsp; (Targa: <strong>${esc(plate)}</strong>)</td></tr>
+    <tr><td class="lbl">Data &amp; Ora e Marrjes</td><td>${esc(o.nisja || '—')} · Ora ${esc(o.ora || '10:00')}</td></tr>
+    <tr><td class="lbl">Data e Kthimit</td><td>${esc(o.kthimi || '—')} (${esc(o.dite || '?')} ditë)</td></tr>
+    <tr><td class="lbl">Vendi i Dorëzimit</td><td>${esc(locFull)}</td></tr>
+    <tr><td class="lbl">Karburanti &amp; Kilometrazhi</td><td>${esc(fuelKm)}</td></tr>
+    <tr><td class="lbl">Çmimi Total &amp; Pagesa</td><td><strong>€${esc(o.totali ?? '—')}</strong> · ${esc(o.pagesa || 'Cash në dorëzim')}</td></tr>
+    <tr><td class="lbl">Depozita e Garancisë</td><td><strong>€${esc(deposit)}</strong> (kthehet në dorëzim pa dëmtime)</td></tr>
+  </table>
+
+  <h2>3. Kushtet Kryesore / Rental Terms</h2>
+  <ol class="terms">
+    <li>Qiramarrësi deklaron se ka moshën minimale 21 vjeç dhe posedon patentë të vlefshme prej të paktën 2 vitesh.</li>
+    <li>Automjeti dorëzohet në gjendje të rregullt teknike dhe duhet të kthehet me të njëjtin nivel karburanti si në marrje.</li>
+    <li>Çdo gjobë rrugore, parkim i paligjshëm ose dëm i shkaktuar nga pakujdesia gjatë periudhës së qirasë është përgjegjësi e qiramarrësit.</li>
+    <li>Ndalohet dhënia e automjetit personave të tretë të paautorizuar dhe dalja jashtë territorit pa miratim me shkrim.</li>
+    <li>Depozita e garancisë kthehet e plotë në momentin e kthimit të automjetit në gjendjen fillestare.</li>
+  </ol>
+
+  <div class="sigs">
+    <div class="sig-box">
+      <div style="height:52px;"></div>
+      <div class="sig-line">Qiradhënësi (MakinaMeQera)</div>
+    </div>
+    <div class="sig-box">
+      ${sigImg}
+      <div class="sig-line">Qiramarrësi (${esc(o.emri || 'Klienti')})</div>
+    </div>
+  </div>
+
+  <div class="no-print">
+    <button onclick="window.print()">🖨️ Printo / Ruaj si PDF</button>
+  </div>
+</body>
+</html>`);
+  win.document.close();
+  setTimeout(() => { try { win.print(); } catch (_) {} }, 350);
+};
+
+// ─────────────────────────────────────────────────────────────
 //  16. INIT
 // ─────────────────────────────────────────────────────────────
+document.getElementById('pickupLocation')?.addEventListener('change', updateAddressVisibility);
 initHamburger();
 initSecretLogo();
 initSearch();

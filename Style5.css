@@ -1135,6 +1135,144 @@ body.admin-mode #fleetSection.admin-fleet-active { display: block; }
 #confirmOrder { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; font-family: var(--font-head); font-size: 0.96rem; font-weight: 800; border: 1.5px solid rgba(255,255,255,0.48); border-radius: 14px; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.48), 0 8px 22px rgba(29, 78, 216, 0.34); }
 #confirmOrder:disabled { opacity: 0.6; cursor: not-allowed; }
 
+/* Booked Dates Notice inside Reservation Modal */
+.booked-dates-box {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  background: rgba(255, 255, 255, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  color: var(--text-secondary);
+}
+.booked-dates-box.has-bookings {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #78350f;
+}
+.booked-dates-box.all-free {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #065f46;
+}
+.booked-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.booked-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.65);
+  color: #92400e;
+}
+
+/* Terms Checkbox Row */
+.terms-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  cursor: pointer;
+}
+.terms-check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.terms-check-row a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.terms-check-row a:hover { text-decoration: underline; }
+
+.doc-reminder-note {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-size: 0.79rem;
+  color: #065f46;
+  line-height: 1.5;
+  text-align: left;
+}
+
+/* Admin Rental Contract Modal & Signature Pad */
+.contract-modal-content {
+  max-width: 600px;
+}
+.contract-summary-card {
+  width: 100%;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.contract-summary-card strong { color: var(--text-primary); }
+.sig-wrap {
+  width: 100%;
+  margin: 6px 0 12px;
+}
+.sig-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.sig-clear-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+#sigCanvas {
+  width: 100%;
+  height: 130px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.90);
+  border: 1.5px dashed rgba(29, 78, 216, 0.38);
+  touch-action: none;
+  cursor: crosshair;
+  display: block;
+}
+.contract-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.order-actions button.contract-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.order-actions button.contract-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .image-modal { display: none; position: fixed; inset: 0; z-index: 10000; padding: 14px; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); align-items: center; justify-content: center; flex-direction: column; }
 .image-modal-content { position: relative; width: 100%; max-width: 860px; text-align: center; padding: 12px; border-radius: 24px; background: var(--glass-bg-modal); border: 1.5px solid rgba(255,255,255,0.8); box-shadow: var(--glass-specular), var(--shadow-lg); touch-action: pan-y; user-select: none; }
 .lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; }

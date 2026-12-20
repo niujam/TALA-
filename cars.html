@@ -12,7 +12,7 @@
   <title>Galeria e Makinave — MakinaMeQera</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=8">
+  <link rel="stylesheet" href="Style5.css?v=9">
 </head>
 <body>
 <div class="ambient-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -201,6 +201,9 @@
     <button type="button" id="closeModal" aria-label="Close">&times;</button>
     <h2 id="modalCarName"></h2>
 
+    <!-- Live Booked Dates Notice -->
+    <div id="bookedDatesNotice" class="booked-dates-box">⏳ Duke kontrolluar datat e lira...</div>
+
     <div class="modal-date-grid">
       <div class="modal-field">
         <label for="startDate" data-al="📅 Data e fillimit" data-en="📅 Start date">📅 Data e fillimit</label>
@@ -212,6 +215,36 @@
       </div>
     </div>
 
+    <div class="modal-date-grid">
+      <div class="modal-field">
+        <label for="pickupTime" data-al="🕐 Ora e marrjes" data-en="🕐 Pickup time">🕐 Ora e marrjes</label>
+        <input type="time" id="pickupTime" class="modal-input" value="10:00">
+      </div>
+      <div class="modal-field">
+        <label for="paymentMethod" data-al="💳 Mënyra e pagesës" data-en="💳 Payment method">💳 Mënyra e pagesës</label>
+        <select id="paymentMethod" class="modal-input">
+          <option value="Cash në dorëzim">💵 Cash në dorëzim</option>
+          <option value="Kartë (POS në dorëzim)">💳 Kartë (POS)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <label for="pickupLocation" data-al="📍 Vendi i marrjes / dorëzimit" data-en="📍 Pickup / Delivery location">📍 Vendi i marrjes / dorëzimit</label>
+      <select id="pickupLocation" class="modal-input">
+        <option value="Zyra jonë (Falas)">🏢 Zyra jonë (Falas)</option>
+        <option value="Aeroporti i Rinasit (TIA)">✈️ Aeroporti i Rinasit (TIA)</option>
+        <option value="Tiranë Qendër">📍 Tiranë Qendër</option>
+        <option value="Durrës">🌊 Durrës</option>
+        <option value="Adresë tjetër / Hotel">📌 Adresë tjetër / Hotel</option>
+      </select>
+    </div>
+
+    <div class="modal-field" id="customAddressWrap" style="display:none;">
+      <label for="customAddress" data-al="📌 Adresa e saktë / Nr. Fluturimit" data-en="📌 Exact Address / Flight No.">📌 Adresa e saktë / Nr. Fluturimit</label>
+      <input type="text" id="customAddress" class="modal-input" placeholder="Shkruaj hotelin, rrugën ose nr. e fluturimit">
+    </div>
+
     <div class="modal-field">
       <label for="fullName" data-al="👤 Emri dhe Mbiemri" data-en="👤 Full Name">👤 Emri dhe Mbiemri</label>
       <input type="text" id="fullName" class="modal-input"
@@ -221,9 +254,18 @@
     </div>
 
     <div class="modal-field">
-      <label for="clientPhone" data-al="📞 Numri (me kod shteti)" data-en="📞 Phone (with country code)">📞 Numri (me kod shteti)</label>
+      <label for="clientPhone" data-al="📞 Numri (WhatsApp me kod shteti)" data-en="📞 WhatsApp Phone (with country code)">📞 Numri (WhatsApp me kod shteti)</label>
       <input type="tel" id="clientPhone" class="modal-input" placeholder="+355 6X XXX XXXX">
     </div>
+
+    <label class="terms-check-row">
+      <input type="checkbox" id="acceptTerms">
+      <span>
+        <span data-al="Pranoj" data-en="I accept the">Pranoj</span>
+        <a href="about.html" target="_blank" data-al="Kushtet e Qerasë" data-en="Rental Terms">Kushtet e Qerasë</a>
+        <span data-al="(mosha 21+, patentë 2+ vite, pagesë në dorëzim)." data-en="(age 21+, 2+ yrs licence, pay on pickup).">(mosha 21+, patentë 2+ vite, pagesë në dorëzim).</span>
+      </span>
+    </label>
 
     <div class="modal-summary">
       <div class="modal-days-row">
@@ -238,6 +280,9 @@
       <div class="code-label-txt" id="codeLabelText">Kodi juaj i Konfirmimit</div>
       <div class="code-value" id="confirmCodeDisplay">—</div>
       <p class="code-sub" id="codeSubText">Ruaje këtë kod për të ndjekur rezervimin ose dërgoje në WhatsApp.</p>
+      <div class="doc-reminder-note" id="docReminderNote">
+        🪪 Për përgatitjen e kontratës dhe dorëzimin e makinës, dërgo në WhatsApp foton e Kartës së Identitetit/Pasaportës + Patentës (dhe Location nëse zgjedh dorëzim në adresë).
+      </div>
       <div class="confirm-actions">
         <button type="button" id="copyCodeBtn" class="btn btn-ghost" onclick="copyConfirmCode()">📋 Kopjo Kodin</button>
         <a id="waClientConfirm" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">💬 Dërgo në WhatsApp</a>
@@ -247,6 +292,56 @@
     <div class="modal-buttons">
       <button type="button" id="confirmOrder" onclick="procesiRezervimit()">✅ Konfirmo Rezervimin</button>
       <button type="button" id="closeAfterBooking" class="btn btn-ghost" style="display:none;width:100%;" onclick="closeReservationModal()">Mbyll</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Rental Contract Modal (PDF + Signature Pad) -->
+<div id="contractModal" class="modal" style="display:none;">
+  <div class="modal-content contract-modal-content" role="dialog" aria-modal="true" aria-labelledby="contractModalTitle">
+    <button type="button" class="modal-close-btn" onclick="closeContractModal()" aria-label="Close">&times;</button>
+    <h2 id="contractModalTitle" class="modal-title">📄 Kontratë Qiraje</h2>
+
+    <div id="contractSummary" class="contract-summary-card"></div>
+
+    <div class="modal-date-grid">
+      <div class="modal-field">
+        <label for="cDocId">🪪 Nr. ID / Pasaporte</label>
+        <input type="text" id="cDocId" class="modal-input" placeholder="psh. J12345678A">
+      </div>
+      <div class="modal-field">
+        <label for="cLicense">🚗 Nr. Patentës</label>
+        <input type="text" id="cLicense" class="modal-input" placeholder="psh. AL-987654">
+      </div>
+    </div>
+
+    <div class="modal-date-grid">
+      <div class="modal-field">
+        <label for="cPlate">🚘 Targa e makinës</label>
+        <input type="text" id="cPlate" class="modal-input" placeholder="psh. AB 123 CD">
+      </div>
+      <div class="modal-field">
+        <label for="cDeposit">💰 Depozita (€)</label>
+        <input type="number" id="cDeposit" class="modal-input" value="100" min="0">
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <label for="cFuelKm">⛽ Karburanti &amp; Kilometrazhi në dorëzim</label>
+      <input type="text" id="cFuelKm" class="modal-input" placeholder="psh. Full / 118,400 km">
+    </div>
+
+    <div class="sig-wrap">
+      <div class="sig-header">
+        <label style="margin:0;">✍️ Firma e Klientit (me gisht / maus)</label>
+        <button type="button" class="sig-clear-btn" onclick="clearSignature()">🧹 Pastro</button>
+      </div>
+      <canvas id="sigCanvas"></canvas>
+    </div>
+
+    <div class="contract-btn-row">
+      <button type="button" class="btn btn-ghost" onclick="saveContractDetails()">💾 Ruaj të dhënat</button>
+      <button type="button" class="btn btn-primary" onclick="printContractPDF()">🖨️ Printo / PDF</button>
     </div>
   </div>
 </div>
@@ -312,6 +407,6 @@
 </div>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=8"></script>
+<script type="module" src="javascript5.js?v=9"></script>
 </body>
 </html>
