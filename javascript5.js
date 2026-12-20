@@ -282,11 +282,15 @@ onAuthStateChanged(auth, user => {
   const emailBadge = document.getElementById('adminEmailBadge');
 
   if (user) {
-    if (dash) dash.style.display = 'block';
+    if (dash) {
+      dash.style.display = 'block';
+      document.body.classList.add('admin-mode');
+    }
     if (emailBadge) emailBadge.textContent = user.email || 'Admin';
     loadOrders();
   } else {
     if (dash) dash.style.display = 'none';
+    document.body.classList.remove('admin-mode');
   }
 
   updateDashboardKPIs();
@@ -304,6 +308,10 @@ window.setDashTab = function(tabName) {
   document.querySelectorAll('.dash-panel[data-panel]').forEach(panel => {
     panel.classList.toggle('active', panel.dataset.panel === tabName);
   });
+  const fleet = document.getElementById('fleetSection');
+  if (fleet) {
+    fleet.classList.toggle('admin-fleet-active', tabName === 'fleet');
+  }
 };
 
 function updateDashboardKPIs() {
@@ -1194,6 +1202,7 @@ window.addCar = async function() {
     if (pt) pt.style.display = 'none';
     if (pb) pb.style.width   = '0%';
     await loadCars();
+    window.setDashTab('fleet');
   } catch (err) {
     console.error('addCar:', err);
     const code = err?.code ? ` (${err.code})` : '';
@@ -1221,6 +1230,7 @@ window.deleteCar = async function(carId) {
 
     showToast(S.toastDeleted);
     await loadCars();
+    window.setDashTab('fleet');
   } catch (err) {
     console.error('deleteCar:', err);
     showToast(S.toastDelErr);
@@ -1237,6 +1247,7 @@ window.toggleAvail = async function(carId, currentlyUnavailable) {
     await updateDoc(doc(db, 'cars', carId), { unavailable: newVal });
     showToast('✅ ' + msg);
     await loadCars();
+    window.setDashTab('fleet');
   } catch (err) {
     console.error('toggleAvail:', err);
     showToast('❌ Gabim!');
@@ -1292,6 +1303,7 @@ window.saveCarEdit = async function() {
     showToast(lang === 'al' ? '✅ Makina u përditësua!' : '✅ Car updated!');
     window.closeEditCarModal();
     await loadCars();
+    window.setDashTab('fleet');
   } catch (err) {
     console.error('saveCarEdit:', err);
     showToast('❌ Gabim gjatë ruajtjes!');

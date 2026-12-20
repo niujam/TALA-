@@ -12,7 +12,7 @@
   <title>Galeria e Makinave — MakinaMeQera</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=6">
+  <link rel="stylesheet" href="Style5.css?v=7">
 </head>
 <body>
 
@@ -77,6 +77,7 @@
     <div class="dash-tabs" role="tablist">
       <button type="button" class="dash-tab active" data-tab="orders" onclick="setDashTab('orders')">📋 Porositë</button>
       <button type="button" class="dash-tab" data-tab="addcar" onclick="setDashTab('addcar')">➕ Shto Makinë</button>
+      <button type="button" class="dash-tab" data-tab="fleet" onclick="setDashTab('fleet')">🚗 Flota</button>
     </div>
 
     <!-- Tab 1: Orders -->
@@ -121,53 +122,55 @@
     </div>
   </section>
 
-  <!-- Gallery Header -->
-  <div class="section-head">
-    <h1 data-al="Flota Jonë e Makinave" data-en="Our Car Fleet">Flota Jonë e Makinave</h1>
-    <span class="count" id="carCount">…</span>
-  </div>
-
-  <!-- Search + Filter + Sort Toolbar -->
-  <div class="gallery-toolbar">
-    <div class="search-wrap">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input type="text" id="searchInput"
-             data-placeholder-al="Kërko makinë (BMW, Mercedes, Automatik...)"
-             data-placeholder-en="Search car (BMW, Mercedes, Automatic...)"
-             placeholder="Kërko makinë (BMW, Mercedes, Automatik...)">
-      <button type="button" id="searchBtn" class="search-btn"
-              data-al="Kërko" data-en="Search">Kërko</button>
+  <!-- Fleet / Gallery Section (Always visible for clients; controlled by 'Flota' tab for admin) -->
+  <section id="fleetSection">
+    <div class="section-head">
+      <h1 data-al="Flota Jonë e Makinave" data-en="Our Car Fleet">Flota Jonë e Makinave</h1>
+      <span class="count" id="carCount">…</span>
     </div>
 
-    <div class="toolbar-filters">
-      <button type="button" class="filter-pill active" data-gfilter="all" onclick="setGalleryFilter('all')"
-              data-al="Të gjitha" data-en="All">Të gjitha</button>
-      <button type="button" class="filter-pill" data-gfilter="available" onclick="setGalleryFilter('available')"
-              data-al="🟢 Të disponueshme" data-en="🟢 Available">🟢 Të disponueshme</button>
-      <select class="sort-select" aria-label="Sort cars" onchange="setGallerySort(this.value)">
-        <option value="newest" data-al="Më të rejat" data-en="Newest">Më të rejat</option>
-        <option value="price-asc" data-al="Çmimi: Ulët → Lart" data-en="Price: Low → High">Çmimi: Ulët → Lart</option>
-        <option value="price-desc" data-al="Çmimi: Lart → Ulët" data-en="Price: High → Low">Çmimi: Lart → Ulët</option>
-      </select>
+    <!-- Search + Filter + Sort Toolbar -->
+    <div class="gallery-toolbar">
+      <div class="search-wrap">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="searchInput"
+               data-placeholder-al="Kërko makinë (BMW, Mercedes, Automatik...)"
+               data-placeholder-en="Search car (BMW, Mercedes, Automatic...)"
+               placeholder="Kërko makinë (BMW, Mercedes, Automatik...)">
+        <button type="button" id="searchBtn" class="search-btn"
+                data-al="Kërko" data-en="Search">Kërko</button>
+      </div>
+
+      <div class="toolbar-filters">
+        <button type="button" class="filter-pill active" data-gfilter="all" onclick="setGalleryFilter('all')"
+                data-al="Të gjitha" data-en="All">Të gjitha</button>
+        <button type="button" class="filter-pill" data-gfilter="available" onclick="setGalleryFilter('available')"
+                data-al="🟢 Të disponueshme" data-en="🟢 Available">🟢 Të disponueshme</button>
+        <select class="sort-select" aria-label="Sort cars" onchange="setGallerySort(this.value)">
+          <option value="newest" data-al="Më të rejat" data-en="Newest">Më të rejat</option>
+          <option value="price-asc" data-al="Çmimi: Ulët → Lart" data-en="Price: Low → High">Çmimi: Ulët → Lart</option>
+          <option value="price-desc" data-al="Çmimi: Lart → Ulët" data-en="Price: High → Low">Çmimi: Lart → Ulët</option>
+        </select>
+      </div>
     </div>
-  </div>
 
-  <!-- Car Gallery -->
-  <div id="carGallery" class="gallery"></div>
+    <!-- Car Gallery -->
+    <div id="carGallery" class="gallery"></div>
 
-  <!-- No-results -->
-  <div id="noResults">
-    <span class="empty-icon">🔍</span>
-    <span data-al="Asnjë makinë nuk u gjet për" data-en="No car found for">Asnjë makinë nuk u gjet për</span>
-    "<strong id="searchTerm"></strong>"
-  </div>
+    <!-- No-results -->
+    <div id="noResults">
+      <span class="empty-icon">🔍</span>
+      <span data-al="Asnjë makinë nuk u gjet për" data-en="No car found for">Asnjë makinë nuk u gjet për</span>
+      "<strong id="searchTerm"></strong>"
+    </div>
+  </section>
 
 </main>
 
-<footer>
+<footer class="client-only-footer">
   <p>&copy; 2026 MakinaMeQera &nbsp;·&nbsp; Made with ❤️ in Albania</p>
 </footer>
 
@@ -308,6 +311,6 @@
 </div>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=6"></script>
+<script type="module" src="javascript5.js?v=7"></script>
 </body>
 </html>
