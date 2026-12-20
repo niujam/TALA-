@@ -50,6 +50,7 @@ const STRINGS = {
     loadError:         "❌ Gabim gjatë ngarkimit të makinave.",
     noCars:            "Nuk ka makina ende.",
     noResults:         "Asnjë makinë nuk u gjet për",
+    carWord:           "makinë",
     carsWord:          "makina",
     reserveBtn:        "🚗 Rezervo Tani",
     unavailableBadge:  "⛔ E padisponueshme",
@@ -108,6 +109,7 @@ const STRINGS = {
     loadError:         "❌ Error loading cars.",
     noCars:            "No cars yet.",
     noResults:         "No car found for",
+    carWord:           "car",
     carsWord:          "cars",
     reserveBtn:        "🚗 Reserve Now",
     unavailableBadge:  "⛔ Unavailable",
@@ -193,6 +195,34 @@ function orderStatusKey(s) {
   return 'pending';
 }
 
+function translateSpec(type, raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  const low = val.toLowerCase();
+
+  if (type === 'transmission') {
+    if (low === 'automatik' || low === 'automatic') return lang === 'en' ? 'Automatic' : 'Automatik';
+    if (low === 'manual') return 'Manual';
+    return val;
+  }
+
+  if (type === 'fuel') {
+    if (low === 'naftë' || low === 'nafte' || low === 'diesel') return lang === 'en' ? 'Diesel' : 'Naftë';
+    if (low === 'benzinë' || low === 'benzine' || low === 'petrol' || low === 'gasoline') return lang === 'en' ? 'Petrol' : 'Benzinë';
+    if (low === 'hibrid' || low === 'hybrid') return lang === 'en' ? 'Hybrid' : 'Hibrid';
+    if (low === 'elektrik' || low === 'electric') return lang === 'en' ? 'Electric' : 'Elektrik';
+    if (low.includes('gaz') || low.includes('lpg')) return lang === 'en' ? 'LPG / Petrol' : 'Gaz / Benzinë';
+    return val;
+  }
+
+  if (type === 'seats') {
+    if (lang === 'en') return val.replace(/\bvende\b/gi, 'seats');
+    return val.replace(/\bseats\b/gi, 'vende');
+  }
+
+  return val;
+}
+
 function nextDayISO(isoDate) {
   const d = new Date(isoDate + 'T00:00:00');
   if (isNaN(d.getTime())) return '';
@@ -224,6 +254,27 @@ function applyLanguage() {
     const v = S[el.dataset.key];
     if (typeof v === 'string') el.textContent = v;
   });
+
+  // Update page title by language
+  if (document.getElementById('carGallery')) {
+    document.title = lang === 'en' ? 'Car Gallery — MakinaMeQera' : 'Galeria e Makinave — MakinaMeQera';
+  } else if (document.querySelector('.about-main')) {
+    document.title = lang === 'en' ? 'About Us — MakinaMeQera' : 'Rreth Nesh — MakinaMeQera';
+  } else if (document.getElementById('featuredCars')) {
+    document.title = lang === 'en' ? 'MakinaMeQera — Rent-a-Car Albania' : 'Makina me Qera — Home';
+  }
+
+  // Re-translate dynamic tracking result, modal texts, and car cards
+  renderTrackResult();
+  updateAddressVisibility();
+  calcDays();
+  if (lastConfirmCode) {
+    setText('codeLabelText', S.codeLabel);
+    setText('codeSubText', S.codeSub);
+    setText('docReminderNote', S.docReminder);
+    setText('copyCodeBtn', S.copyCodeBtn);
+    setText('waClientConfirm', S.waConfirmBtn);
+  }
 
   if (allCars.length > 0 && document.getElementById('carGallery')) {
     renderGallery();
@@ -439,7 +490,7 @@ function renderGallery() {
   let filtered = allCars.filter(car => {
     if (galleryFilter === 'available' && car.unavailable === true) return false;
     if (words.length > 0) {
-      const hay = `${getCarName(car)} ${car.transmission || ''} ${car.fuel || ''}`.toLowerCase();
+      const hay = `${getCarName(car)} ${car.transmission || ''} ${translateSpec('transmission', car.transmission)} ${car.fuel || ''} ${translateSpec('fuel', car.fuel)} ${car.seats || ''} ${translateSpec('seats', car.seats)}`.toLowerCase();
       if (!words.every(w => hay.includes(w))) return false;
     }
     return true;
@@ -469,7 +520,7 @@ function renderGallery() {
 
 function updateCount(n) {
   const el = document.getElementById('carCount');
-  if (el) el.textContent = `${n} ${S.carsWord}`;
+  if (el) el.textContent = `${n} ${n === 1 ? S.carWord : S.carsWord}`;
 }
 
 window.setGalleryFilter = function(f) {
@@ -543,11 +594,11 @@ function buildCarCard(car) {
       </div>`;
   }
 
-  // Optional specs chips
+  // Optional specs chips (localized AL / EN)
   const specItems = [];
-  if (car.transmission) specItems.push(`⚙️ ${esc(car.transmission)}`);
-  if (car.fuel)         specItems.push(`⛽ ${esc(car.fuel)}`);
-  if (car.seats)        specItems.push(`💺 ${esc(car.seats)}`);
+  if (car.transmission) specItems.push(`⚙️ ${esc(translateSpec('transmission', car.transmission))}`);
+  if (car.fuel)         specItems.push(`⛽ ${esc(translateSpec('fuel', car.fuel))}`);
+  if (car.seats)        specItems.push(`💺 ${esc(translateSpec('seats', car.seats))}`);
   const specsHtml = specItems.length
     ? `<div class="car-specs">${specItems.map(s => `<span class="spec-chip">${s}</span>`).join('')}</div>`
     : '';
@@ -1110,6 +1161,51 @@ window.procesiRezervimit = async function() {
 // ─────────────────────────────────────────────────────────────
 //  13. TRACK ORDER (Privacy-safe + legacy fallback, XSS-safe)
 // ─────────────────────────────────────────────────────────────
+let lastTrackState = null;
+
+function renderTrackResult(scrollIntoCenter = false) {
+  const res = document.getElementById('trackResult');
+  if (!res || !lastTrackState) return;
+
+  res.style.display = 'block';
+
+  if (lastTrackState.type === 'noCode') {
+    res.className = 'not-found';
+    res.textContent = S.trackNoCode;
+  } else if (lastTrackState.type === 'searching') {
+    res.className = '';
+    res.textContent = S.trackSearching;
+  } else if (lastTrackState.type === 'notFound') {
+    res.className = 'not-found';
+    res.innerHTML = S.trackNotFound(lastTrackState.code);
+  } else if (lastTrackState.type === 'error') {
+    res.className = 'not-found';
+    res.textContent = S.trackErrSearch;
+  } else if (lastTrackState.type === 'found') {
+    const data = lastTrackState.data;
+    const code = lastTrackState.code;
+    const key = orderStatusKey(data.status);
+    const emoji = key === 'confirmed' ? '✅' : key === 'cancelled' ? '❌' : '⏳';
+    const statusLabel = S.statusText[key] || esc(data.status || '—');
+    const L = S.statusLabels;
+
+    res.className = 'found';
+    res.innerHTML = `
+      <div>${emoji} <strong>${esc(code)}</strong></div>
+      <div>🚗 <strong>${L.car}:</strong> ${esc(data.makina || '—')}</div>
+      <div>📅 <strong>${L.dates}:</strong> ${esc(data.nisja || '—')} → ${esc(data.kthimi || '—')}${data.dite ? ` (${esc(data.dite)} ${L.days.toLowerCase()})` : ''}</div>
+      <div>💰 <strong>${L.total}:</strong> €${esc(data.totali ?? '—')}</div>
+      <div>📌 <strong>${L.status}:</strong> ${esc(statusLabel)}</div>
+    `;
+  }
+
+  if (scrollIntoCenter) {
+    setTimeout(() => {
+      res.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  }
+}
+
 window.trackOrder = async function() {
   const input = document.getElementById('trackInput');
   const res   = document.getElementById('trackResult');
@@ -1117,15 +1213,13 @@ window.trackOrder = async function() {
 
   const code = input.value.trim().toUpperCase();
   if (!code) {
-    res.style.display = 'block';
-    res.className = 'not-found';
-    res.textContent = S.trackNoCode;
+    lastTrackState = { type: 'noCode' };
+    renderTrackResult(true);
     return;
   }
 
-  res.style.display = 'block';
-  res.className = '';
-  res.textContent = S.trackSearching;
+  lastTrackState = { type: 'searching' };
+  renderTrackResult(false);
 
   try {
     let data = null;
@@ -1145,28 +1239,17 @@ window.trackOrder = async function() {
     }
 
     if (!data) {
-      res.className = 'not-found';
-      res.innerHTML = S.trackNotFound(code);
+      lastTrackState = { type: 'notFound', code };
+      renderTrackResult(true);
       return;
     }
 
-    const key = orderStatusKey(data.status);
-    const emoji = key === 'confirmed' ? '✅' : key === 'cancelled' ? '❌' : '⏳';
-    const statusLabel = S.statusText[key] || esc(data.status || '—');
-    const L = S.statusLabels;
-
-    res.className = 'found';
-    res.innerHTML = `
-      <div>${emoji} <strong>${esc(code)}</strong></div>
-      <div>🚗 <strong>${L.car}:</strong> ${esc(data.makina || '—')}</div>
-      <div>📅 <strong>${L.dates}:</strong> ${esc(data.nisja || '—')} → ${esc(data.kthimi || '—')}${data.dite ? ` (${esc(data.dite)} ${L.days.toLowerCase()})` : ''}</div>
-      <div>💰 <strong>${L.total}:</strong> €${esc(data.totali ?? '—')}</div>
-      <div>📌 <strong>${L.status}:</strong> ${esc(statusLabel)}</div>
-    `;
+    lastTrackState = { type: 'found', code, data };
+    renderTrackResult(true);
   } catch (err) {
     console.error('trackOrder:', err);
-    res.className = 'not-found';
-    res.textContent = S.trackErrSearch;
+    lastTrackState = { type: 'error' };
+    renderTrackResult(true);
   }
 };
 
@@ -1628,9 +1711,9 @@ function renderFeaturedCars() {
       : `<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;">🚗</div>`;
 
     const specItems = [];
-    if (car.transmission) specItems.push(`⚙️ ${esc(car.transmission)}`);
-    if (car.fuel)         specItems.push(`⛽ ${esc(car.fuel)}`);
-    if (car.seats)        specItems.push(`💺 ${esc(car.seats)}`);
+    if (car.transmission) specItems.push(`⚙️ ${esc(translateSpec('transmission', car.transmission))}`);
+    if (car.fuel)         specItems.push(`⛽ ${esc(translateSpec('fuel', car.fuel))}`);
+    if (car.seats)        specItems.push(`💺 ${esc(translateSpec('seats', car.seats))}`);
     const specsHtml = specItems.length
       ? `<div class="car-specs">${specItems.map(s => `<span class="spec-chip">${s}</span>`).join('')}</div>`
       : '';

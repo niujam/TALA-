@@ -57,7 +57,15 @@
 
 /* ── Reset & Base ─────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 86px;
+  scroll-padding-bottom: 120px;
+  -webkit-text-size-adjust: 100%;
+}
+
+section, h1, h2, .carCard, .track-section { scroll-margin-top: 86px; }
+.track-section, #trackResult { scroll-margin-bottom: 120px; }
 
 body {
   font-family: var(--font-body);
@@ -71,7 +79,6 @@ body {
   position: relative;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  padding-bottom: 94px;
 }
 
 /* ── LIVE ANIMATED LIQUID COLOR ORBS (Visible Right Through Glass!) ── */
@@ -174,17 +181,17 @@ header {
   top: 0;
   z-index: 500;
   width: 100%;
-  height: 60px;
+  height: 62px;
   padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: var(--glass-dock);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-bottom: 1.5px solid var(--glass-border);
-  box-shadow: var(--glass-specular), 0 8px 28px rgba(29, 78, 216, 0.10);
+  background: rgba(232, 243, 255, 0.84);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(29, 78, 216, 0.10);
 }
 
 .logo {
@@ -255,7 +262,7 @@ header {
 ================================================================ */
 .floating-dock {
   position: fixed;
-  bottom: 14px;
+  bottom: max(12px, env(safe-area-inset-bottom, 12px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 850;
@@ -664,7 +671,7 @@ header {
 /* ================================================================
    CARS PAGE (cars.html)
 ================================================================ */
-.cars-main { width: 100%; max-width: var(--container); margin: 0 auto; padding: 0.9rem 12px 2.5rem; }
+.cars-main { width: 100%; max-width: var(--container); margin: 0 auto; padding: 1.4rem 12px 2.5rem; }
 .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 0.85rem 0 0.9rem; }
 .section-head h1, .section-head h2 { font-family: var(--font-display); font-size: clamp(1.38rem, 4vw, 2rem); font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; }
 
@@ -1390,7 +1397,7 @@ body.admin-mode #fleetSection.admin-fleet-active { display: block; }
 /* ================================================================
    ABOUT & LOGIN PAGES
 ================================================================ */
-.about-main { width: 100%; max-width: var(--container); margin: 0 auto; padding: 1.5rem 12px 2.5rem; }
+.about-main { width: 100%; max-width: var(--container); margin: 0 auto; padding: 1.8rem 12px 2.5rem; }
 .about-hero { text-align: center; max-width: 720px; margin: 0.5rem auto 1.8rem; }
 .about-hero h1 { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 800; line-height: 1.1; letter-spacing: -1px; margin-bottom: 0.9rem; }
 .about-hero h1 .accent { background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
@@ -1481,7 +1488,7 @@ body.admin-mode #custom-toast { bottom: 24px; }
 footer {
   margin-top: auto;
   text-align: center;
-  padding: 1.5rem 1rem;
+  padding: 1.6rem 1rem calc(108px + env(safe-area-inset-bottom, 0px));
   color: var(--text-secondary);
   font-size: 0.84rem;
   font-weight: 600;
@@ -1496,6 +1503,9 @@ footer {
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 520px) {
+  .search-wrap { padding: 4px 4px 4px 12px; gap: 6px; }
+  #searchInput { font-size: 0.9rem; padding: 9px 2px; }
+  .search-btn { padding: 9px 15px; font-size: 0.82rem; }
   .track-row { flex-direction: column; }
   .track-row .btn { width: 100%; }
   .modal-date-grid { grid-template-columns: 1fr; }
@@ -1516,16 +1526,17 @@ footer {
 
 @media (min-width: 860px) {
   header {
-    top: 14px;
-    width: calc(100% - 32px);
-    max-width: var(--container);
-    margin: 14px auto 0;
-    height: 64px;
-    padding: 0 12px 0 22px;
-    border-radius: var(--radius-pill);
-    background: var(--glass-dock);
-    border: 1.5px solid var(--glass-border);
-    box-shadow: var(--glass-specular), var(--shadow);
+    top: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    height: 66px;
+    padding: 0 max(24px, calc((100% - var(--container)) / 2 + 22px));
+    border-radius: 0;
+    background: rgba(232, 243, 255, 0.86);
+    border: none;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.82);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 24px rgba(29, 78, 216, 0.10);
   }
   .desktop-nav { display: flex; }
   .gallery     { grid-template-columns: repeat(3, 1fr); gap: 22px; }

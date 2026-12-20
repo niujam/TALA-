@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+  <script>if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash);</script>
   <meta name="theme-color" content="#eef3fa">
   <meta name="description" content="Shiko flotën tonë të makinave me qera — çmime ditore transparente dhe rezervim i shpejtë online.">
   <meta property="og:title" content="Galeria e Makinave — MakinaMeQera">
@@ -12,7 +14,7 @@
   <title>Galeria e Makinave — MakinaMeQera</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=10">
+  <link rel="stylesheet" href="Style5.css?v=11">
 </head>
 <body>
 <div class="ambient-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -182,9 +184,9 @@
           <line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
         <input type="text" id="searchInput"
-               data-placeholder-al="Kërko makinë (BMW, Mercedes, Automatik...)"
-               data-placeholder-en="Search car (BMW, Mercedes, Automatic...)"
-               placeholder="Kërko makinë (BMW, Mercedes, Automatik...)">
+               data-placeholder-al="Kërko makinë, model..."
+               data-placeholder-en="Search car or model..."
+               placeholder="Kërko makinë, model...">
         <button type="button" id="searchBtn" class="search-btn"
                 data-al="Kërko" data-en="Search">Kërko</button>
       </div>
@@ -216,7 +218,8 @@
 </main>
 
 <footer class="client-only-footer">
-  <p>&copy; 2026 MakinaMeQera &nbsp;·&nbsp; Made with ❤️ in Albania</p>
+  <p data-al="© 2026 MakinaMeQera · Punuar me ❤️ në Shqipëri"
+     data-en="© 2026 MakinaMeQera · Made with ❤️ in Albania">© 2026 MakinaMeQera · Punuar me ❤️ në Shqipëri</p>
 </footer>
 
 <!-- Floating Liquid Glass Dock -->
@@ -267,8 +270,8 @@
       <div class="modal-field">
         <label for="paymentMethod" data-al="💳 Mënyra e pagesës" data-en="💳 Payment method">💳 Mënyra e pagesës</label>
         <select id="paymentMethod" class="modal-input">
-          <option value="Cash në dorëzim">💵 Cash në dorëzim</option>
-          <option value="Kartë (POS në dorëzim)">💳 Kartë (POS)</option>
+          <option value="Cash në dorëzim" data-al="💵 Cash në dorëzim" data-en="💵 Cash on pickup">💵 Cash në dorëzim</option>
+          <option value="Kartë (POS në dorëzim)" data-al="💳 Kartë (POS)" data-en="💳 Card (POS)">💳 Kartë (POS)</option>
         </select>
       </div>
     </div>
@@ -276,17 +279,20 @@
     <div class="modal-field">
       <label for="pickupLocation" data-al="📍 Vendi i marrjes / dorëzimit" data-en="📍 Pickup / Delivery location">📍 Vendi i marrjes / dorëzimit</label>
       <select id="pickupLocation" class="modal-input">
-        <option value="Zyra jonë (Falas)">🏢 Zyra jonë (Falas)</option>
-        <option value="Aeroporti i Rinasit (TIA)">✈️ Aeroporti i Rinasit (TIA)</option>
-        <option value="Tiranë Qendër">📍 Tiranë Qendër</option>
-        <option value="Durrës">🌊 Durrës</option>
-        <option value="Adresë tjetër / Hotel">📌 Adresë tjetër / Hotel</option>
+        <option value="Zyra jonë (Falas)" data-al="🏢 Zyra jonë (Falas)" data-en="🏢 Our Office (Free)">🏢 Zyra jonë (Falas)</option>
+        <option value="Aeroporti i Rinasit (TIA)" data-al="✈️ Aeroporti i Rinasit (TIA)" data-en="✈️ Tirana Airport (TIA)">✈️ Aeroporti i Rinasit (TIA)</option>
+        <option value="Tiranë Qendër" data-al="📍 Tiranë Qendër" data-en="📍 Tirana Center">📍 Tiranë Qendër</option>
+        <option value="Durrës" data-al="🌊 Durrës" data-en="🌊 Durrës">🌊 Durrës</option>
+        <option value="Adresë tjetër / Hotel" data-al="📌 Adresë tjetër / Hotel" data-en="📌 Other Address / Hotel">📌 Adresë tjetër / Hotel</option>
       </select>
     </div>
 
     <div class="modal-field" id="customAddressWrap" style="display:none;">
       <label for="customAddress" data-al="📌 Adresa e saktë / Nr. Fluturimit" data-en="📌 Exact Address / Flight No.">📌 Adresa e saktë / Nr. Fluturimit</label>
-      <input type="text" id="customAddress" class="modal-input" placeholder="Shkruaj hotelin, rrugën ose nr. e fluturimit">
+      <input type="text" id="customAddress" class="modal-input"
+             data-placeholder-al="Shkruaj hotelin, rrugën ose nr. e fluturimit"
+             data-placeholder-en="Enter hotel, street, or flight number"
+             placeholder="Shkruaj hotelin, rrugën ose nr. e fluturimit">
     </div>
 
     <div class="modal-field">
@@ -334,8 +340,8 @@
     </div>
 
     <div class="modal-buttons">
-      <button type="button" id="confirmOrder" onclick="procesiRezervimit()">✅ Konfirmo Rezervimin</button>
-      <button type="button" id="closeAfterBooking" class="btn btn-ghost" style="display:none;width:100%;" onclick="closeReservationModal()">Mbyll</button>
+      <button type="button" id="confirmOrder" onclick="procesiRezervimit()" data-al="✅ Konfirmo Rezervimin" data-en="✅ Confirm Booking">✅ Konfirmo Rezervimin</button>
+      <button type="button" id="closeAfterBooking" class="btn btn-ghost" style="display:none;width:100%;" onclick="closeReservationModal()" data-al="Mbyll" data-en="Close">Mbyll</button>
     </div>
   </div>
 </div>
@@ -451,6 +457,6 @@
 </div>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=10"></script>
+<script type="module" src="javascript5.js?v=11"></script>
 </body>
 </html>

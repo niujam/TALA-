@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+  <script>if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|192\.168\.|10\.)/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash);</script>
   <meta name="theme-color" content="#eef3fa">
   <meta name="description" content="Makina me qera në Shqipëri — çmime transparente, rezervim online në sekonda dhe konfirmim i menjëhershëm.">
   <meta property="og:title" content="MakinaMeQera — Rent-a-Car Albania">
@@ -12,7 +14,7 @@
   <title>Makina me Qera — Home</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=10">
+  <link rel="stylesheet" href="Style5.css?v=11">
 </head>
 <body>
 <div class="ambient-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -45,9 +47,9 @@
       <span data-al="Perfekte Për Ju" data-en="Car For You">Perfekte Për Ju</span>
     </h1>
 
-    <p data-al="Ofertë e gjerë makinash me çmime transparente. Rezervim online në sekonda dhe konfirmim i menjëhershëm."
-       data-en="Wide selection of cars with transparent pricing. Book online in seconds with instant confirmation.">
-      Ofertë e gjerë makinash me çmime transparente. Rezervim online në sekonda dhe konfirmim i menjëhershëm.
+    <p data-al="Makina të verifikuara me çmime transparente. Rezervim online në sekonda dhe konfirmim i menjëhershëm."
+       data-en="Verified cars with transparent pricing. Book online in seconds with instant confirmation.">
+      Makina të verifikuara me çmime transparente. Rezervim online në sekonda dhe konfirmim i menjëhershëm.
     </p>
 
     <!-- Search Bar -->
@@ -57,9 +59,9 @@
         <line x1="21" y1="21" x2="16.65" y2="16.65"/>
       </svg>
       <input type="text" id="searchInput"
-             data-placeholder-al="Kërko makinë (BMW, Mercedes, Audi...)"
-             data-placeholder-en="Search car (BMW, Mercedes, Audi...)"
-             placeholder="Kërko makinë (BMW, Mercedes, Audi...)">
+             data-placeholder-al="Kërko makinë, model..."
+             data-placeholder-en="Search car or model..."
+             placeholder="Kërko makinë, model...">
       <button type="button" id="searchBtn" class="search-btn"
               data-al="Kërko" data-en="Search">Kërko</button>
     </div>
@@ -77,12 +79,12 @@
     <!-- Stats -->
     <div class="stats-bar">
       <div class="stat-item">
-        <div class="num">50+</div>
-        <div class="lbl" data-al="Makina" data-en="Cars">Makina</div>
+        <div class="num">0€</div>
+        <div class="lbl" data-al="Tarifa Fshehura" data-en="Hidden Fees">Tarifa Fshehura</div>
       </div>
       <div class="stat-item">
         <div class="num">24/7</div>
-        <div class="lbl" data-al="Support" data-en="Support">Support</div>
+        <div class="lbl" data-al="Suport" data-en="Support">Suport</div>
       </div>
       <div class="stat-item">
         <div class="num">100%</div>
@@ -95,9 +97,9 @@
       <h4 data-al="📦 Ndiq Rezervimin Tënd" data-en="📦 Track My Order">📦 Ndiq Rezervimin Tënd</h4>
       <div class="track-row">
         <input type="text" id="trackInput"
-               data-placeholder-al="Kodi i rezervimit (RENT-XXXX)"
-               data-placeholder-en="Booking code (RENT-XXXX)"
-               placeholder="Kodi i rezervimit (RENT-XXXX)"
+               data-placeholder-al="Kodi (p.sh. RENT-XXXX)"
+               data-placeholder-en="Code (e.g. RENT-XXXX)"
+               placeholder="Kodi (p.sh. RENT-XXXX)"
                maxlength="12">
         <button type="button" class="btn btn-primary" onclick="trackOrder()">
           <span data-al="Kërko" data-en="Track">Kërko</span>
@@ -137,15 +139,16 @@
       <div class="step-card">
         <div class="step-num">03</div>
         <h3 data-al="Merr & Shijo Udhëtimin" data-en="Pick Up & Drive">Merr & Shijo Udhëtimin</h3>
-        <p data-al="Konfirmim i shpejtë në WhatsApp dhe pagesë e thjeshtë cash kur merr makinën."
-           data-en="Fast WhatsApp confirmation and simple cash payment on pickup.">Konfirmim i shpejtë në WhatsApp dhe pagesë e thjeshtë cash kur merr makinën.</p>
+        <p data-al="Konfirmim i shpejtë në WhatsApp dhe pagesë e thjeshtë cash ose me kartë (POS) në dorëzim."
+           data-en="Fast WhatsApp confirmation and simple cash or card (POS) payment on pickup.">Konfirmim i shpejtë në WhatsApp dhe pagesë e thjeshtë cash ose me kartë (POS) në dorëzim.</p>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <p>&copy; 2026 MakinaMeQera &nbsp;·&nbsp; Made with ❤️ in Albania</p>
+  <p data-al="© 2026 MakinaMeQera · Punuar me ❤️ në Shqipëri"
+     data-en="© 2026 MakinaMeQera · Made with ❤️ in Albania">© 2026 MakinaMeQera · Punuar me ❤️ në Shqipëri</p>
 </footer>
 
 <!-- Floating Liquid Glass Dock -->
@@ -169,6 +172,6 @@
 </nav>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=10"></script>
+<script type="module" src="javascript5.js?v=11"></script>
 </body>
 </html>
