@@ -33,6 +33,22 @@ const db      = getFirestore(app);
 const auth    = getAuth(app);
 const storage = getStorage(app);
 
+// ── TELEGRAM NOTIFICATIONS (opsionale — lëre bosh nëse s'do njoftime)
+//    Merr token nga @BotFather dhe chat_id nga @userinfobot, p.sh. "123456789".
+//    Nëse janë bosh, rezervimi funksionon normalisht, thjesht s'dërgohet njoftim.
+const TELEGRAM_BOT_TOKEN = "";
+const TELEGRAM_CHAT_ID   = "";
+async function notifyTelegram(msg) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg })
+    });
+  } catch (_) { /* njoftimi nuk duhet ta prishë kurrë rezervimin */ }
+}
+
 // ─────────────────────────────────────────────────────────────
 //  2.  BILINGUAL STRINGS  (AL / EN)
 // ─────────────────────────────────────────────────────────────
@@ -59,6 +75,7 @@ const STRINGS = {
     toastUploadErr: "❌ Gabim gjatë ngarkimit!",
     toastSaveErr:   "❌ Gabim dërgimi. Provo përsëri.",
     toastUnauth:    "❌ Nuk jeni i autorizuar!",
+    toastDoubleBooked: "❌ Kjo makinë është e zënë për ato data! Zgjidh data të tjera.",
     toastDelErr:    "❌ Gabim gjatë fshirjes!",
     confirmDelete:  "Jeni i sigurt që doni të fshini këtë makinë?",
     uploading:      (p) => `Duke ngarkuar: ${p}%`,
@@ -94,6 +111,7 @@ const STRINGS = {
     toastUploadErr: "❌ Upload error!",
     toastSaveErr:   "❌ Send error. Try again.",
     toastUnauth:    "❌ Not authorized!",
+    toastDoubleBooked: "❌ This car is already booked for those dates! Pick other dates.",
     toastDelErr:    "❌ Delete error!",
     confirmDelete:  "Are you sure you want to delete this car?",
     uploading:      (p) => `Uploading: ${p}%`,
@@ -198,14 +216,17 @@ onAuthStateChanged(auth, user => {
   currentUser = user;
   const adminSec  = document.getElementById('adminSection');
   const logoutBtn = document.getElementById('logoutBtn');
+  const ordersSec = document.getElementById('ordersSection');
   if (user) {
     if (adminSec)  adminSec.style.display  = 'block';
     if (logoutBtn) logoutBtn.style.display = 'inline-block';
     document.querySelectorAll('.admin-only').forEach(el => (el.style.display = 'block'));
+    if (ordersSec) { ordersSec.style.display = 'block'; loadOrders(); }
   } else {
     if (adminSec)  adminSec.style.display  = 'none';
     if (logoutBtn) logoutBtn.style.display = 'none';
     document.querySelectorAll('.admin-only').forEach(el => (el.style.display = 'none'));
+    if (ordersSec) ordersSec.style.display = 'none';
   }
 });
 
@@ -622,6 +643,24 @@ window.procesiRezervimit = async function() {
   const btn = document.getElementById('confirmOrder');
   if (btn) { btn.disabled = true; btn.textContent = S.sendingBtn; }
 
+  // ── KONTROLLI I DISPONUESHMËRISË: mos lejo dy rezervime për të njëjtën
+  //    makinë në data që përplasen (porositë e anuluara nuk pengojnë).
+  try {
+    const exSnap = await getDocs(query(collection(db, 'orders'), where('carId', '==', selId)));
+    let clash = false;
+    exSnap.forEach(d => {
+      const o = d.data();
+      const st = (o.status || '').toLowerCase();
+      if (st === 'anuluar' || st === 'cancelled') return;
+      if (o.nisja && o.kthimi && nisja < o.kthimi && kthimi > o.nisja) clash = true;
+    });
+    if (clash) {
+      showToast(S.toastDoubleBooked);
+      if (btn) { btn.disabled = false; btn.textContent = S.confirmBtn; }
+      return;
+    }
+  } catch (_) { /* nëse kontrolli dështon, mos e blloko rezervimin — vazhdo */ }
+
   try {
     await addDoc(collection(db, 'orders'), {
       carId: selId, makina: selName, cmimi: selPrice,
@@ -645,6 +684,7 @@ window.procesiRezervimit = async function() {
 
     if (btn) btn.textContent = S.sentBtn;
     showToast(S.toastReserved(confirmCode));
+    notifyTelegram(`🚗 Rezervim i ri!\nMakina: ${selName}\nKlienti: ${emri} (${telefoni})\nDatat: ${nisja} → ${kthimi} (${dite} ditë)\nTotali: €${totali}\nKodi: ${confirmCode}`);
 
     setTimeout(() => {
       if (btn) { btn.disabled = false; btn.textContent = S.confirmBtn; }
@@ -822,6 +862,147 @@ window.shareCar = function(carId, carName) {
 };
 
 // ─────────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────────
+//  22. ADMIN — PANELI I POROSIVE / REZERVIMEVE
+//      Lexon koleksionin 'orders' — të njëjtin që shkruan
+//      procesiRezervimit(). S'prek makinat dhe as rezervimin.
+// ─────────────────────────────────────────────────────────────
+let allOrders = [];
+let orderFilter = 'all';
+let orderSearch = '';
+
+window.loadOrders = async function() {
+  const list = document.getElementById('ordersList');
+  if (!list) return;
+  if (!currentUser) { list.innerHTML = '<p class="gallery-msg">Hyr si admin për të parë porositë.</p>'; return; }
+  list.innerHTML = '<p class="gallery-msg">⌛ Duke ngarkuar porositë...</p>';
+  try {
+    let snap;
+    try {
+      snap = await getDocs(query(collection(db, 'orders'), orderBy('timestamp', 'desc')));
+    } catch (_) {
+      snap = await getDocs(collection(db, 'orders'));
+    }
+    allOrders = [];
+    snap.forEach(d => allOrders.push({ id: d.id, ...d.data() }));
+    renderOrders();
+  } catch (err) {
+    console.error('loadOrders:', err);
+    list.innerHTML = '<p class="gallery-msg">❌ Gabim gjatë ngarkimit të porosive.</p>';
+  }
+};
+
+window.setOrderFilter = function(f) {
+  orderFilter = f;
+  document.querySelectorAll('.ord-filter-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.filter === f));
+  renderOrders();
+};
+
+window.filterOrders = function(v) { orderSearch = (v || '').toLowerCase(); renderOrders(); };
+
+function orderStatusKey(s) {
+  const v = (s || '').toLowerCase();
+  if (v.includes('konfirm')) return 'confirmed';
+  if (v.includes('anul')) return 'cancelled';
+  return 'pending';
+}
+
+// ── WhatsApp te klienti (në panelin e porosive) ──
+// Numri ruhet si e ka shkruar klienti (p.sh. 069..., +355 69...).
+// wa.me do numrin vetëm me shifra + kod shteti, pa +, pa hapësira.
+// 069... → 35569..., +355 69... → 35569..., numër pa kod → supozohet 355.
+function waPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = '355' + d.slice(1);
+  else if (d.length === 9 && d.startsWith('6')) d = '355' + d;
+  return d;
+}
+
+function waLink(o) {
+  const phone = waPhone(o.telefoni);
+  if (!phone) return '';
+  const statusTxt = orderStatusKey(o.status) === 'confirmed'
+    ? 'Rezervimi juaj është konfirmuar. ✅'
+    : orderStatusKey(o.status) === 'cancelled'
+      ? 'Rezervimi juaj është anuluar. ❌'
+      : 'Rezervimi juaj është në pritje. ⏳';
+  const msg = `Përshëndetje ${o.emri || ''}! Jam nga MakinaMeQera. ${statusTxt} ` +
+    `Makina: ${o.makina || '—'}, datat: ${o.nisja || '—'} → ${o.kthimi || '—'} ` +
+    `(${o.dite || '?'} ditë), totali: €${o.totali ?? '—'}, kodi: ${o.confirmCode || '—'}.`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+}
+
+function renderOrders() {
+  const list = document.getElementById('ordersList');
+  const stats = document.getElementById('orderStats');
+  if (!list) return;
+  const filtered = allOrders.filter(o => {
+    if (orderFilter !== 'all' && orderStatusKey(o.status) !== orderFilter) return false;
+    if (orderSearch) {
+      const hay = `${o.makina || ''} ${o.emri || ''} ${o.telefoni || ''} ${o.confirmCode || ''}`.toLowerCase();
+      if (!hay.includes(orderSearch)) return false;
+    }
+    return true;
+  });
+  const nPend = allOrders.filter(o => orderStatusKey(o.status) === 'pending').length;
+  const nConf = allOrders.filter(o => orderStatusKey(o.status) === 'confirmed').length;
+  const nCanc = allOrders.filter(o => orderStatusKey(o.status) === 'cancelled').length;
+  const revenue = allOrders
+    .filter(o => orderStatusKey(o.status) === 'confirmed')
+    .reduce((s, o) => s + (Number(o.totali) || 0), 0);
+  if (stats) stats.innerHTML =
+    `⏳ Në pritje: <strong>${nPend}</strong> &nbsp;·&nbsp; ✅ Konfirmuar: <strong>${nConf}</strong> &nbsp;·&nbsp; ❌ Anuluar: <strong>${nCanc}</strong> &nbsp;·&nbsp; 💰 Të ardhura (konfirmuar): <strong>€${revenue}</strong> &nbsp;·&nbsp; Gjithsej: <strong>${allOrders.length}</strong>`;
+  if (filtered.length === 0) {
+    list.innerHTML = '<p class="gallery-msg">Nuk ka porosi për këtë filtër.</p>';
+    return;
+  }
+  list.innerHTML = filtered.map(o => {
+    const key = orderStatusKey(o.status);
+    const badge = key === 'confirmed' ? '✅ Konfirmuar' : key === 'cancelled' ? '❌ Anuluar' : '⏳ Në pritje';
+    const wa = waLink(o);
+    const waBtn = wa
+      ? `<a class="wa-btn" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>`
+      : '';
+    return `<div class="order-card">
+      <div class="order-head"><strong>${esc(o.makina || '—')}</strong>
+        <span class="order-badge ${key}">${badge}</span></div>
+      <div>👤 ${esc(o.emri || '—')} · 📞 <a href="tel:${esc(o.telefoni || '')}">${esc(o.telefoni || '—')}</a></div>
+      <div>📅 ${esc(o.nisja || '—')} → ${esc(o.kthimi || '—')} · ${o.dite || '?'} ditë · 💰 €${o.totali ?? '—'}</div>
+      <div>🔑 Kodi: <strong>${esc(o.confirmCode || '—')}</strong></div>
+      <div class="order-actions">
+        <button onclick="setOrderStatus('${o.id}','konfirmuar')">✅ Konfirmo</button>
+        <button onclick="setOrderStatus('${o.id}','anuluar')">❌ Anulo</button>
+        <button onclick="setOrderStatus('${o.id}','në pritje')">⏳ Në pritje</button>
+        <button onclick="deleteOrder('${o.id}')">🗑️ Fshi</button>
+        ${waBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.setOrderStatus = async function(orderId, status) {
+  if (!currentUser) { showToast(S.toastUnauth); return; }
+  try {
+    await updateDoc(doc(db, 'orders', orderId), { status });
+    showToast('✅ Statusi u ndryshua: ' + status);
+    await loadOrders();
+  } catch (err) { console.error('setOrderStatus:', err); showToast(S.toastSaveErr); }
+};
+
+window.deleteOrder = async function(orderId) {
+  if (!currentUser) { showToast(S.toastUnauth); return; }
+  if (!confirm('Jeni i sigurt që doni të fshini këtë porosi?')) return;
+  try {
+    await deleteDoc(doc(db, 'orders', orderId));
+    showToast('🗑️ Porosia u fshi!');
+    await loadOrders();
+  } catch (err) { console.error('deleteOrder:', err); showToast(S.toastDelErr); }
+};
+
 //  HELPERS
 // ─────────────────────────────────────────────────────────────
 function setText(id, v) { const e = document.getElementById(id); if (e) e.textContent = v; }

@@ -7,6 +7,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&amp;family=DM+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="Style5.css">
+  <style>
+    /* Paneli i porosive — vetëm admin */
+    #ordersSection h2 { color: #0ccfb0; margin: 1rem 0 .5rem; }
+    #orderStats { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09);
+      border-radius: 12px; padding: 12px 14px; margin: .5rem 0 1rem; font-size: 14px; }
+    .ord-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .ord-filter-btn { padding: 8px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.15);
+      background: rgba(255,255,255,.06); color: #e4e6f0; cursor: pointer; }
+    .ord-filter-btn.active { background: #0ccfb0; color: #071410; border-color: #0ccfb0; font-weight: 700; }
+    .order-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px; line-height: 1.6; }
+    .order-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .order-badge { padding: 3px 10px; border-radius: 20px; font-size: 13px; white-space: nowrap; }
+    .order-badge.pending { background: rgba(255,193,7,.18); color: #ffd54f; }
+    .order-badge.confirmed { background: rgba(12,207,176,.18); color: #0ccfb0; }
+    .order-badge.cancelled { background: rgba(232,69,69,.18); color: #f5a5a5; }
+    .order-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .order-actions button { padding: 8px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,.15);
+      background: rgba(255,255,255,.08); color: #e4e6f0; cursor: pointer; }
+    .order-actions a.wa-btn { padding: 8px 12px; border-radius: 9px; border: 1px solid #25d366;
+      background: #25d366; color: #071410; font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; }
+  </style>
 </head>
 <body>
 
@@ -53,6 +76,24 @@
     </div>
     <p id="progressText"></p>
     <button type="button" onclick="addCar()">+ Shto Makinë</button>
+  </section>
+
+  <!-- Admin: Paneli i Porosive (vetëm kur je i loguar si admin) -->
+  <section id="ordersSection" style="display:none;">
+    <h2>📋 Porositë / Rezervimet</h2>
+    <div id="orderStats">⌛ Duke ngarkuar...</div>
+    <div class="ord-filters">
+      <button class="ord-filter-btn active" data-filter="all" onclick="setOrderFilter('all')">Të gjitha</button>
+      <button class="ord-filter-btn" data-filter="pending" onclick="setOrderFilter('pending')">⏳ Në pritje</button>
+      <button class="ord-filter-btn" data-filter="confirmed" onclick="setOrderFilter('confirmed')">✅ Konfirmuar</button>
+      <button class="ord-filter-btn" data-filter="cancelled" onclick="setOrderFilter('cancelled')">❌ Anuluar</button>
+      <button class="ord-filter-btn" onclick="loadOrders()">🔄 Rifresko</button>
+    </div>
+    <div style="padding:0 0 1rem;">
+      <input type="text" id="orderSearch" placeholder="Kërko: makinë, klient, telefon, kod RENT-..."
+             oninput="filterOrders(this.value)" style="width:100%;padding:12px;border-radius:11px;">
+    </div>
+    <div id="ordersList"></div>
   </section>
 
   <!-- Section header + search -->
