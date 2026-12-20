@@ -12,7 +12,7 @@
   <title>Galeria e Makinave — MakinaMeQera</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=9">
+  <link rel="stylesheet" href="Style5.css?v=10">
 </head>
 <body>
 <div class="ambient-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
@@ -45,11 +45,11 @@
         <div class="dash-avatar">🛡️</div>
         <div>
           <h2>Admin Dashboard</h2>
-          <p id="adminEmailBadge">Admin</p>
+          <p><span id="adminEmailBadge">Admin</span> <span id="licenseStatusBadge" class="license-badge" style="display:none;"></span></p>
         </div>
       </div>
       <div class="dash-head-actions">
-        <button type="button" class="dash-refresh-btn" onclick="loadOrders()">🔄 Rifresko</button>
+        <button type="button" class="dash-refresh-btn" onclick="loadOrders(); loadAnalytics();">🔄 Rifresko</button>
         <button type="button" id="logoutBtn">🚪 Dil</button>
       </div>
     </div>
@@ -79,6 +79,7 @@
       <button type="button" class="dash-tab active" data-tab="orders" onclick="setDashTab('orders')">📋 Porositë</button>
       <button type="button" class="dash-tab" data-tab="addcar" onclick="setDashTab('addcar')">➕ Shto Makinë</button>
       <button type="button" class="dash-tab" data-tab="fleet" onclick="setDashTab('fleet')">🚗 Flota</button>
+      <button type="button" class="dash-tab" data-tab="stats" onclick="setDashTab('stats'); loadAnalytics();">📈 Statistika</button>
     </div>
 
     <!-- Tab 1: Orders -->
@@ -120,6 +121,49 @@
       </div>
       <p id="progressText"></p>
       <button type="button" class="admin-submit-btn" onclick="addCar()">➕ Shto Makinë në Flotë</button>
+    </div>
+
+    <!-- Tab 4: Analytics & Trial Report -->
+    <div class="dash-panel" data-panel="stats">
+      <div class="stats-mini-grid">
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-label">👁️ Vizitorë</div>
+          <div class="kpi-val" id="statVisits">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🚗 Klikime Rezervo</div>
+          <div class="kpi-val" id="statReserve">0</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">💬 Klikime WhatsApp</div>
+          <div class="kpi-val" id="statWhatsapp">0</div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-label">✅ Rezervime / Konv.</div>
+          <div class="kpi-val"><span id="statBookings">0</span> <small id="statConv" style="font-size:0.78rem;font-weight:700;">0%</small></div>
+        </div>
+      </div>
+
+      <div class="stats-actions-row">
+        <button type="button" class="btn btn-primary" onclick="copyAnalyticsReport()">📋 Kopjo Raportin për Klientin (WhatsApp)</button>
+      </div>
+
+      <div class="stats-table-wrap">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>👁️ Vizita</th>
+              <th>🚗 Rezervo</th>
+              <th>💬 WhatsApp</th>
+              <th>✅ Porosi</th>
+            </tr>
+          </thead>
+          <tbody id="dailyStatsBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">⌛ Duke ngarkuar...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -407,6 +451,6 @@
 </div>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=9"></script>
+<script type="module" src="javascript5.js?v=10"></script>
 </body>
 </html>

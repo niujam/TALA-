@@ -6,7 +6,7 @@
 import { initializeApp }              from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getFirestore, collection, addDoc, getDocs, getDoc,
          setDoc, deleteDoc, doc, updateDoc, serverTimestamp,
-         query, orderBy, where }
+         query, orderBy, where, increment }
                                        from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, signOut, onAuthStateChanged }
                                        from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -301,6 +301,7 @@ onAuthStateChanged(auth, user => {
     }
     if (emailBadge) emailBadge.textContent = user.email || 'Admin';
     loadOrders();
+    loadAnalytics();
   } else {
     if (dash) dash.style.display = 'none';
     document.body.classList.remove('admin-mode');
@@ -899,6 +900,7 @@ window.openModal = function(carId, carName, price) {
   const m = document.getElementById('reservationModal');
   if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
 
+  trackEvent('reserveClicks');
   loadBookedDatesForCar(carId);
 };
 
@@ -1097,6 +1099,7 @@ window.procesiRezervimit = async function() {
     }
 
     showToast(S.toastReserved(confirmCode));
+    trackEvent('bookings');
   } catch (err) {
     console.error('Reservation error:', err);
     showToast(S.toastSaveErr);
@@ -1898,6 +1901,164 @@ window.printContractPDF = function() {
 };
 
 // ─────────────────────────────────────────────────────────────
+//  15C. MINI-ANALYTICS & SITE TRIAL / LICENSE SWITCH
+// ─────────────────────────────────────────────────────────────
+let cachedAnalytics = { visits: 0, reserveClicks: 0, whatsappClicks: 0, bookings: 0 };
+
+function todayISO() {
+  return new Date().toISOString().split('T')[0];
+}
+
+async function trackEvent(metric) {
+  if (currentUser) return; // Mos numëro klikimet e adminit
+  const allowed = ['visits', 'reserveClicks', 'whatsappClicks', 'bookings'];
+  if (!allowed.includes(metric)) return;
+
+  const day = todayISO();
+  const payload = { [metric]: increment(1), lastUpdated: serverTimestamp() };
+  try {
+    await setDoc(doc(db, 'analytics', 'summary'), payload, { merge: true });
+  } catch (_) {}
+  try {
+    await setDoc(doc(db, 'analytics_daily', day), { ...payload, date: day }, { merge: true });
+  } catch (_) {}
+}
+
+function initAnalyticsTracking() {
+  // 1. Numëro 1 vizitë unike për sesion (pas 1s që të dimë nëse është admin)
+  setTimeout(() => {
+    if (currentUser) return;
+    if (!sessionStorage.getItem('mmq_session_counted')) {
+      sessionStorage.setItem('mmq_session_counted', '1');
+      trackEvent('visits');
+    }
+  }, 1100);
+
+  // 2. Numëro klikimet në çdo buton WhatsApp
+  document.addEventListener('click', e => {
+    const link = e.target.closest?.('a[href*="wa.me"]');
+    if (link && !currentUser) trackEvent('whatsappClicks');
+  });
+}
+
+window.loadAnalytics = async function() {
+  if (!currentUser) return;
+  const tbody = document.getElementById('dailyStatsBody');
+  try {
+    const sumSnap = await getDoc(doc(db, 'analytics', 'summary'));
+    const d = sumSnap.exists() ? sumSnap.data() : {};
+    const visits   = Number(d.visits || 0);
+    const reserve  = Number(d.reserveClicks || 0);
+    const whatsapp = Number(d.whatsappClicks || 0);
+    const bookings = Number(d.bookings || allOrders.length || 0);
+    cachedAnalytics = { visits, reserveClicks: reserve, whatsappClicks: whatsapp, bookings };
+
+    setText('statVisits', String(visits));
+    setText('statReserve', String(reserve));
+    setText('statWhatsapp', String(whatsapp));
+    setText('statBookings', String(bookings));
+
+    const conv = visits > 0 ? Math.round(((whatsapp + bookings) / visits) * 100) : 0;
+    setText('statConv', `${conv}%`);
+
+    if (tbody) {
+      let dailySnap;
+      try {
+        dailySnap = await getDocs(collection(db, 'analytics_daily'));
+      } catch (_) { dailySnap = null; }
+
+      const rows = [];
+      dailySnap?.forEach(docSnap => rows.push({ id: docSnap.id, ...docSnap.data() }));
+      rows.sort((a, b) => (b.date || b.id).localeCompare(a.date || a.id));
+      const last14 = rows.slice(0, 14);
+
+      if (last14.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:14px;">Ende nuk ka të dhëna ditore.</td></tr>';
+      } else {
+        tbody.innerHTML = last14.map(r => `
+          <tr>
+            <td><strong>${esc(r.date || r.id)}</strong></td>
+            <td>${Number(r.visits || 0)}</td>
+            <td>${Number(r.reserveClicks || 0)}</td>
+            <td>${Number(r.whatsappClicks || 0)}</td>
+            <td>${Number(r.bookings || 0)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+  } catch (err) {
+    console.warn('loadAnalytics:', err);
+  }
+};
+
+window.copyAnalyticsReport = function() {
+  const rev = allOrders
+    .filter(o => orderStatusKey(o.status) === 'confirmed')
+    .reduce((s, o) => s + (Number(o.totali) || 0), 0);
+  const totalOrders = allOrders.length;
+  const a = cachedAnalytics;
+  const report =
+    `📊 Raporti i Performancës — MakinaMeQera\n` +
+    `────────────────────────\n` +
+    `👁️ Vizitorë në faqe: ${a.visits}\n` +
+    `🚗 Klikime "Rezervo Tani": ${a.reserveClicks}\n` +
+    `💬 Klikime në WhatsApp: ${a.whatsappClicks}\n` +
+    `✅ Rezervime Online: ${Math.max(a.bookings, totalOrders)}\n` +
+    `💰 Vlera e konfirmuar: €${rev}\n` +
+    `────────────────────────\n` +
+    `Data e raportit: ${todayISO()}`;
+
+  navigator.clipboard?.writeText(report)
+    .then(() => showToast('📋 Raporti u kopjua! Gati për WhatsApp.'))
+    .catch(() => showToast('⚠️ Kopjimi nuk u lejua nga browseri.'));
+};
+
+async function checkSiteLicense() {
+  try {
+    const snap = await getDoc(doc(db, 'siteConfig', 'license'));
+    if (!snap.exists()) return;
+    const cfg = snap.data() || {};
+
+    // Shfaq statusin e provës te Dashboard-i i adminit nëse ka expiresAt
+    const badge = document.getElementById('licenseStatusBadge');
+    if (badge) {
+      if (cfg.expiresAt) {
+        badge.textContent = `⏳ Prova aktive deri: ${cfg.expiresAt}`;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.textContent = '✅ Licencë Aktive';
+        badge.style.display = 'inline-block';
+      }
+    }
+
+    const isExpired = typeof cfg.expiresAt === 'string' && cfg.expiresAt.length === 10 && todayISO() > cfg.expiresAt;
+    const isPaused  = cfg.active === false || isExpired;
+    if (!isPaused) return;
+
+    const title   = cfg.pauseTitle   || '⏳ Periudha e provës përfundoi';
+    const message = cfg.pauseMessage || 'Kjo faqe është momentalisht e pauzuar. Kontaktoni ofruesin e shërbimit për aktivizimin e plotë.';
+    const phone   = cfg.contactPhone || '+355 67 584 1006';
+    const waNum   = waPhone(phone) || OWNER_WHATSAPP;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'trialPausedOverlay';
+    overlay.className = 'license-overlay';
+    overlay.innerHTML = `
+      <div class="license-card">
+        <div style="font-size:2.8rem;margin-bottom:10px;">🔒</div>
+        <h2>${esc(title)}</h2>
+        <p>${esc(message)}</p>
+        <a href="https://wa.me/${esc(waNum)}?text=${encodeURIComponent('Përshëndetje! Dua të aktivizoj faqen MakinaMeQera.')}"
+           target="_blank" rel="noopener" class="btn btn-whatsapp" style="width:100%;">
+          💬 Kontakto në WhatsApp (${esc(phone)})
+        </a>
+      </div>`;
+    document.body.appendChild(overlay);
+    document.body.style.overflow = 'hidden';
+  } catch (_) {}
+}
+
+// ─────────────────────────────────────────────────────────────
 //  16. INIT
 // ─────────────────────────────────────────────────────────────
 document.getElementById('pickupLocation')?.addEventListener('change', updateAddressVisibility);
@@ -1907,5 +2068,7 @@ initSearch();
 initDatePickers();
 initModalsAndKeys();
 initScrollReveal();
+initAnalyticsTracking();
+checkSiteLicense();
 applyLanguage();
 loadCars();
