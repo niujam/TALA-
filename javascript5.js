@@ -218,6 +218,9 @@ function applyLanguage() {
   if (allCars.length > 0 && document.getElementById('carGallery')) {
     renderGallery();
   }
+  if (allCars.length > 0 && document.getElementById('featuredCars')) {
+    renderFeaturedCars();
+  }
 }
 
 window.toggleLang = function() {
@@ -342,10 +345,12 @@ let gallerySort   = 'newest';  // 'newest' | 'price-asc' | 'price-desc'
 let searchTerm    = '';
 
 async function loadCars() {
-  const gallery = document.getElementById('carGallery');
-  if (!gallery) return;
+  const gallery  = document.getElementById('carGallery');
+  const featured = document.getElementById('featuredCars');
+  if (!gallery && !featured) return;
 
-  gallery.innerHTML = `<p class="gallery-msg">${S.loading}</p>`;
+  if (gallery)  gallery.innerHTML  = `<p class="gallery-msg">${S.loading}</p>`;
+  if (featured) featured.innerHTML = `<p class="gallery-msg">${S.loading}</p>`;
 
   try {
     let snap;
@@ -359,6 +364,12 @@ async function loadCars() {
     snap.forEach(docSnap => {
       allCars.push({ id: docSnap.id, ...docSnap.data() });
     });
+
+    if (featured) {
+      renderFeaturedCars();
+    }
+
+    if (!gallery) return;
 
     // Apply URL params (?search=... or ?car=...)
     const params    = new URLSearchParams(window.location.search);
@@ -430,7 +441,11 @@ function renderGallery() {
   }
 
   gallery.innerHTML = '';
-  filtered.forEach(car => gallery.appendChild(buildCarCard(car)));
+  filtered.forEach((car, idx) => {
+    const card = buildCarCard(car);
+    card.style.animationDelay = `${Math.min(idx * 55, 380)}ms`;
+    gallery.appendChild(card);
+  });
 
   updateCount(filtered.length);
 
@@ -1466,6 +1481,75 @@ window.deleteOrder = async function(orderId, confirmCode) {
   }
 };
 
+function renderFeaturedCars() {
+  const wrap = document.getElementById('featuredCars');
+  if (!wrap) return;
+  const picks = allCars.filter(c => c.unavailable !== true).slice(0, 4);
+  const list  = picks.length > 0 ? picks : allCars.slice(0, 4);
+
+  if (list.length === 0) {
+    const sec = document.getElementById('featuredSection');
+    if (sec) sec.style.display = 'none';
+    return;
+  }
+
+  wrap.innerHTML = '';
+  list.forEach((car, idx) => {
+    const carName  = getCarName(car);
+    const carPrice = getCarPrice(car);
+    const images   = Array.isArray(car.images) ? car.images : (car.image ? [car.image] : []);
+    const unavailable = car.unavailable === true;
+
+    const card = document.createElement('article');
+    card.className = 'carCard';
+    card.style.animationDelay = `${idx * 75}ms`;
+
+    const imgHtml = images.length > 0
+      ? `<img src="${esc(images[0])}" class="carImg active" alt="${esc(carName)}" loading="lazy">`
+      : `<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;">🚗</div>`;
+
+    const specItems = [];
+    if (car.transmission) specItems.push(`⚙️ ${esc(car.transmission)}`);
+    if (car.fuel)         specItems.push(`⛽ ${esc(car.fuel)}`);
+    if (car.seats)        specItems.push(`💺 ${esc(car.seats)}`);
+    const specsHtml = specItems.length
+      ? `<div class="car-specs">${specItems.map(s => `<span class="spec-chip">${s}</span>`).join('')}</div>`
+      : '';
+
+    const ctaText = lang === 'al' ? '🚗 Shiko & Rezervo' : '🚗 View & Book';
+    card.innerHTML = `
+      <div class="slider">${imgHtml}</div>
+      <div class="card-body">
+        <div class="card-title-row">
+          <h3>${esc(carName)}</h3>
+          <span class="status-dot-pill ${unavailable ? 'unavail' : 'avail'}">${unavailable ? S.unavailPill : S.availPill}</span>
+        </div>
+        <div class="price-tag">€${carPrice} <span>${S.perDay}</span></div>
+        ${specsHtml}
+        <a href="cars.html?car=${encodeURIComponent(car.id)}" class="reserve-btn" style="text-decoration:none;text-align:center;">${ctaText}</a>
+      </div>`;
+    wrap.appendChild(card);
+  });
+}
+
+function initScrollReveal() {
+  const els = document.querySelectorAll('.reveal');
+  if (!els.length) return;
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(el => el.classList.add('in-view'));
+    return;
+  }
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  els.forEach(el => obs.observe(el));
+}
+
 // ─────────────────────────────────────────────────────────────
 //  16. INIT
 // ─────────────────────────────────────────────────────────────
@@ -1474,5 +1558,6 @@ initSecretLogo();
 initSearch();
 initDatePickers();
 initModalsAndKeys();
+initScrollReveal();
 applyLanguage();
 loadCars();

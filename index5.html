@@ -12,9 +12,10 @@
   <title>Makina me Qera — Home</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=7">
+  <link rel="stylesheet" href="Style5.css?v=8">
 </head>
 <body>
+<div class="ambient-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
 <header>
   <!-- Logo: 5 klikime → hyrje.html (admin) -->
@@ -36,7 +37,7 @@
 
 <main>
   <section class="hero">
-    <div class="hero-tag">✦ Rent-a-Car Albania</div>
+    <div class="hero-tag"><span class="live-dot"></span> Rent-a-Car Albania</div>
 
     <h1>
       <span data-al="Zgjidhni" data-en="Choose the">Zgjidhni</span>
@@ -105,6 +106,42 @@
       <div id="trackResult"></div>
     </div>
   </section>
+
+  <!-- Featured Cars Showcase (live from Firebase) -->
+  <section class="home-section reveal" id="featuredSection">
+    <div class="home-section-head">
+      <h2 data-al="✨ Makinat e Veçuara" data-en="✨ Featured Cars">✨ Makinat e Veçuara</h2>
+      <a href="cars.html" class="see-all-link" data-al="Shiko të gjitha →" data-en="View all →">Shiko të gjitha →</a>
+    </div>
+    <div id="featuredCars" class="gallery"></div>
+  </section>
+
+  <!-- How It Works (3 Steps) -->
+  <section class="home-section reveal">
+    <div class="home-section-head">
+      <h2 data-al="⚡ Si Funksionon?" data-en="⚡ How It Works?">⚡ Si Funksionon?</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3 data-al="Zgjidh Makinën" data-en="Choose Your Car">Zgjidh Makinën</h3>
+        <p data-al="Shfleto flotën tonë me foto reale, çmime transparente dhe filtra të shpejtë."
+           data-en="Browse our fleet with real photos, transparent pricing, and quick filters.">Shfleto flotën tonë me foto reale, çmime transparente dhe filtra të shpejtë.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3 data-al="Rezervo në Sekonda" data-en="Book in Seconds">Rezervo në Sekonda</h3>
+        <p data-al="Zgjidh datat, shiko totalin direkt dhe merr kodin tënd unik RENT-XXXX."
+           data-en="Pick your dates, see the instant total, and receive your unique RENT-XXXX code.">Zgjidh datat, shiko totalin direkt dhe merr kodin tënd unik RENT-XXXX.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3 data-al="Merr & Shijo Udhëtimin" data-en="Pick Up & Drive">Merr & Shijo Udhëtimin</h3>
+        <p data-al="Konfirmim i shpejtë në WhatsApp dhe pagesë e thjeshtë cash kur merr makinën."
+           data-en="Fast WhatsApp confirmation and simple cash payment on pickup.">Konfirmim i shpejtë në WhatsApp dhe pagesë e thjeshtë cash kur merr makinën.</p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -132,6 +169,6 @@
 </nav>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=7"></script>
+<script type="module" src="javascript5.js?v=8"></script>
 </body>
 </html>
