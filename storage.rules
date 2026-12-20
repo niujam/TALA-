@@ -6,13 +6,10 @@ service firebase.storage {
       return request.auth != null && request.auth.token.email == 'avnihasa40@gmail.com';
     }
 
-    // Fotot e makinave: publike për lexim, vetëm admini ngarkon/fshin foto (< 10MB)
+    // Fotot e makinave: publike për lexim, vetëm admini ngarkon/fshin
     match /cars/{allPaths=**} {
       allow read: if true;
-      allow create, update: if isAdmin()
-        && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
-      allow delete: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /{allPaths=**} {

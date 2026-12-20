@@ -32,6 +32,8 @@ const app     = initializeApp(firebaseConfig);
 const db      = getFirestore(app);
 const auth    = getAuth(app);
 const storage = getStorage(app);
+storage.maxUploadRetryTime = 4500;
+let storageUnavailable = false;
 
 // ─────────────────────────────────────────────────────────────
 //  2. BILINGUAL STRINGS (AL / EN)
@@ -993,7 +995,42 @@ document.getElementById('trackInput')?.addEventListener('keydown', e => {
 
 // ─────────────────────────────────────────────────────────────
 //  14. ADMIN — ADD / DELETE / TOGGLE / EDIT CAR
+//      Kompreson fotot në browser dhe nëse Firebase Storage është
+//      i bllokuar (p.sh. HTTP 402 pa billing), i ruan direkt në
+//      Firestore 100% falas!
 // ─────────────────────────────────────────────────────────────
+function compressImage(file, maxWidth = 1000, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Leximi i fotos dështoi'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formati i fotos nuk mbështetet'));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h * maxWidth) / w);
+          w = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        canvas.toBlob(
+          blob => resolve({ blob, dataUrl }),
+          'image/jpeg',
+          quality
+        );
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 window.addCar = async function() {
   if (!currentUser) { showToast(S.toastUnauth); return; }
 
@@ -1010,6 +1047,7 @@ window.addCar = async function() {
     return;
   }
 
+  const maxPhotos = Math.min(files.length, 6);
   const pc = document.getElementById('uploadProgressContainer');
   const pb = document.getElementById('uploadProgressBar');
   const pt = document.getElementById('progressText');
@@ -1017,26 +1055,71 @@ window.addCar = async function() {
   if (pt) pt.style.display = 'block';
 
   try {
-    const urls = [];
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const safeName = file.name.replace(/[^\w.-]/g, '_');
-      const ref  = sRef(storage, `cars/${Date.now()}_${i}_${safeName}`);
-      const task = uploadBytesResumable(ref, file);
-      await new Promise((resolve, reject) => {
-        task.on('state_changed',
-          s => {
-            const p = Math.round((s.bytesTransferred / s.totalBytes) * 100);
-            if (pb) pb.style.width = p + '%';
-            if (pt) pt.textContent = `${S.uploading(p)} (${i + 1}/${files.length})`;
-          },
-          reject,
-          async () => {
-            urls.push(await getDownloadURL(task.snapshot.ref));
-            resolve();
-          }
-        );
-      });
+    // 1. Kompreso fotot në klient (shpejt dhe me peshë të vogël)
+    const targetWidth   = maxPhotos >= 4 ? 760 : 960;
+    const targetQuality = maxPhotos >= 4 ? 0.68 : 0.78;
+    const prepared = [];
+
+    for (let i = 0; i < maxPhotos; i++) {
+      if (pt) pt.textContent = lang === 'al'
+        ? `Duke përpunuar foton ${i + 1}/${maxPhotos}...`
+        : `Processing photo ${i + 1}/${maxPhotos}...`;
+      if (pb) pb.style.width = `${Math.round(((i + 1) / (maxPhotos * 2)) * 100)}%`;
+      prepared.push(await compressImage(files[i], targetWidth, targetQuality));
+    }
+
+    // 2. Provo Firebase Storage (me timeout të shpejtë 5s); nëse dështon
+    //    (p.sh. HTTP 402 pa billing), përdor direkt data URLs në Firestore (falas).
+    let urls = [];
+    let storageFailed = storageUnavailable;
+
+    for (let i = 0; i < prepared.length; i++) {
+      if (storageFailed) break;
+      try {
+        const ref  = sRef(storage, `cars/${Date.now()}_${i}.jpg`);
+        const task = uploadBytesResumable(ref, prepared[i].blob, { contentType: 'image/jpeg' });
+        const url  = await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            try { task.cancel(); } catch (_) {}
+            reject(new Error('storage/timeout'));
+          }, 5500);
+          task.on('state_changed',
+            s => {
+              const p = Math.round((s.bytesTransferred / Math.max(s.totalBytes, 1)) * 100);
+              if (pb) pb.style.width = `${50 + Math.round(p / 2)}%`;
+              if (pt) pt.textContent = `${S.uploading(p)} (${i + 1}/${prepared.length})`;
+            },
+            err => { clearTimeout(timer); reject(err); },
+            async () => {
+              clearTimeout(timer);
+              try { resolve(await getDownloadURL(task.snapshot.ref)); }
+              catch (e) { reject(e); }
+            }
+          );
+        });
+        urls.push(url);
+      } catch (storageErr) {
+        console.warn('Firebase Storage unavailable, saving compressed images in Firestore:', storageErr?.code || storageErr);
+        storageFailed = true;
+        storageUnavailable = true;
+        urls = [];
+      }
+    }
+
+    if (storageFailed || urls.length === 0) {
+      // Kontrollo limitin 1MB të Firestore; nëse tejkalohet, rikompreso pak më shumë
+      let dataUrls = prepared.map(p => p.dataUrl);
+      const totalBytes = () => dataUrls.reduce((acc, s) => acc + s.length, 0);
+      if (totalBytes() > 820000) {
+        dataUrls = [];
+        for (let i = 0; i < maxPhotos; i++) {
+          const smaller = await compressImage(files[i], 640, 0.58);
+          dataUrls.push(smaller.dataUrl);
+        }
+      }
+      urls = dataUrls;
+      if (pb) pb.style.width = '90%';
+      if (pt) pt.textContent = lang === 'al' ? 'Duke ruajtur makinën...' : 'Saving car...';
     }
 
     const carDoc = {
@@ -1051,6 +1134,7 @@ window.addCar = async function() {
     if (seats)        carDoc.seats = seats;
 
     await addDoc(collection(db, 'cars'), carDoc);
+    if (pb) pb.style.width = '100%';
     showToast(S.toastAdded(name));
 
     setVal('carName', '');
@@ -1065,7 +1149,8 @@ window.addCar = async function() {
     await loadCars();
   } catch (err) {
     console.error('addCar:', err);
-    showToast(S.toastUploadErr);
+    const code = err?.code ? ` (${err.code})` : '';
+    showToast(`${S.toastUploadErr}${code}`);
     if (pc) pc.style.display = 'none';
     if (pt) pt.style.display = 'none';
   }
