@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08090c">
+  <meta name="theme-color" content="#eef3fa">
+  <meta name="description" content="Shiko flotën tonë të makinave me qera — çmime ditore transparente dhe rezervim i shpejtë online.">
+  <meta property="og:title" content="Galeria e Makinave — MakinaMeQera">
+  <meta property="og:description" content="Zgjidh makinën tënde dhe rezervo online në sekonda.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚗</text></svg>">
   <title>Galeria e Makinave — MakinaMeQera</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=5">
+  <link rel="stylesheet" href="Style5.css?v=6">
 </head>
 <body>
 
@@ -25,69 +30,95 @@
 
   <div class="header-right">
     <button type="button" class="lang-btn" id="langBtn" onclick="toggleLang()" title="Switch language">🇬🇧 EN</button>
-    <button type="button" class="hamburger" id="hamburgerBtn" aria-label="Menu">
-      <span></span><span></span><span></span>
-    </button>
   </div>
 </header>
 
-<div class="drawer-overlay" id="drawerOverlay"></div>
-<nav class="nav-drawer" id="navDrawer" aria-label="Mobile navigation">
-  <a href="index5.html" data-key="navHome">🏠 Home</a>
-  <a href="cars.html" class="active" data-key="navCars">🚗 Galeria e Makinave</a>
-  <a href="about.html" data-key="navAbout">ℹ️ Rreth Nesh</a>
-</nav>
-
 <main class="cars-main">
 
-  <!-- Admin Logout Bar -->
-  <div class="admin-bar">
-    <button type="button" id="logoutBtn">🚪 Logout</button>
-  </div>
+  <!-- ══════════════════════════════════════════
+       PROFESSIONAL ADMIN DASHBOARD (Admin Only)
+  ══════════════════════════════════════════ -->
+  <section id="adminDashboard">
+    <div class="dash-header">
+      <div class="dash-title-group">
+        <div class="dash-avatar">🛡️</div>
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p id="adminEmailBadge">Admin</p>
+        </div>
+      </div>
+      <div class="dash-head-actions">
+        <button type="button" class="dash-refresh-btn" onclick="loadOrders()">🔄 Rifresko</button>
+        <button type="button" id="logoutBtn">🚪 Dil</button>
+      </div>
+    </div>
 
-  <!-- Admin: Add Car -->
-  <section id="adminSection" style="display:none;">
-    <h2>+ Shto një Makinë (Admin)</h2>
-    <div class="admin-form-grid">
-      <input type="text"   id="carName"  placeholder="Emri i makinës (psh. BMW M5)">
-      <input type="number" id="carPrice" placeholder="Çmimi për ditë € (psh. 50)" min="1">
-      <select id="carTransmission">
-        <option value="">Kambio (opsionale)</option>
-        <option value="Automatik">Automatik</option>
-        <option value="Manual">Manual</option>
-      </select>
-      <select id="carFuel">
-        <option value="">Karburanti (opsionale)</option>
-        <option value="Naftë">Naftë</option>
-        <option value="Benzinë">Benzinë</option>
-        <option value="Hibrid">Hibrid</option>
-        <option value="Elektrik">Elektrik</option>
-      </select>
-      <input type="text" id="carSeats" placeholder="Vende (opsionale, psh. 5 vende)">
-      <input type="file" id="carFile"  accept="image/*" multiple>
+    <!-- 4 Live KPI Cards -->
+    <div class="dash-kpi-grid">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label">🚗 Flota (Lirë / Total)</div>
+        <div class="kpi-val" id="kpiCars">0 / 0</div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-label">⏳ Në pritje</div>
+        <div class="kpi-val" id="kpiPending">0</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">✅ Konfirmuar</div>
+        <div class="kpi-val" id="kpiConfirmed">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">💰 Të ardhura</div>
+        <div class="kpi-val" id="kpiRevenue">€0</div>
+      </div>
     </div>
-    <div id="uploadProgressContainer">
-      <div id="uploadProgressBar"></div>
-    </div>
-    <p id="progressText"></p>
-    <button type="button" class="admin-submit-btn" onclick="addCar()">+ Shto Makinë</button>
-  </section>
 
-  <!-- Admin: Orders Dashboard -->
-  <section id="ordersSection" style="display:none;">
-    <h2>📋 Porositë / Rezervimet</h2>
-    <div id="orderStats">⌛ Duke ngarkuar...</div>
-    <div class="ord-filters">
-      <button type="button" class="ord-filter-btn active" data-filter="all" onclick="setOrderFilter('all')">Të gjitha</button>
-      <button type="button" class="ord-filter-btn" data-filter="pending" onclick="setOrderFilter('pending')">⏳ Në pritje</button>
-      <button type="button" class="ord-filter-btn" data-filter="confirmed" onclick="setOrderFilter('confirmed')">✅ Konfirmuar</button>
-      <button type="button" class="ord-filter-btn" data-filter="cancelled" onclick="setOrderFilter('cancelled')">❌ Anuluar</button>
-      <button type="button" class="ord-filter-btn" onclick="loadOrders()">🔄 Rifresko</button>
+    <!-- Segmented Tabs -->
+    <div class="dash-tabs" role="tablist">
+      <button type="button" class="dash-tab active" data-tab="orders" onclick="setDashTab('orders')">📋 Porositë</button>
+      <button type="button" class="dash-tab" data-tab="addcar" onclick="setDashTab('addcar')">➕ Shto Makinë</button>
     </div>
-    <div style="margin-bottom: 1rem;">
-      <input type="text" id="orderSearch" placeholder="Kërko: makinë, klient, telefon, kod RENT-..." oninput="filterOrders(this.value)">
+
+    <!-- Tab 1: Orders -->
+    <div class="dash-panel active" data-panel="orders">
+      <div class="ord-filters">
+        <button type="button" class="ord-filter-btn active" data-filter="all" onclick="setOrderFilter('all')">Të gjitha</button>
+        <button type="button" class="ord-filter-btn" data-filter="pending" onclick="setOrderFilter('pending')">⏳ Në pritje</button>
+        <button type="button" class="ord-filter-btn" data-filter="confirmed" onclick="setOrderFilter('confirmed')">✅ Konfirmuar</button>
+        <button type="button" class="ord-filter-btn" data-filter="cancelled" onclick="setOrderFilter('cancelled')">❌ Anuluar</button>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <input type="text" id="orderSearch" placeholder="Kërko: makinë, klient, telefon, kod RENT-..." oninput="filterOrders(this.value)">
+      </div>
+      <div id="ordersList"></div>
     </div>
-    <div id="ordersList"></div>
+
+    <!-- Tab 2: Add Car -->
+    <div class="dash-panel" data-panel="addcar">
+      <div class="admin-form-grid">
+        <input type="text"   id="carName"  placeholder="Emri i makinës (psh. Mercedes C-Class)">
+        <input type="number" id="carPrice" placeholder="Çmimi për ditë € (psh. 55)" min="1">
+        <select id="carTransmission">
+          <option value="">Kambio (opsionale)</option>
+          <option value="Automatik">Automatik</option>
+          <option value="Manual">Manual</option>
+        </select>
+        <select id="carFuel">
+          <option value="">Karburanti (opsionale)</option>
+          <option value="Naftë">Naftë</option>
+          <option value="Benzinë">Benzinë</option>
+          <option value="Hibrid">Hibrid</option>
+          <option value="Elektrik">Elektrik</option>
+        </select>
+        <input type="text" id="carSeats" placeholder="Vende (opsionale, psh. 5 vende)">
+        <input type="file" id="carFile"  accept="image/*" multiple>
+      </div>
+      <div id="uploadProgressContainer">
+        <div id="uploadProgressBar"></div>
+      </div>
+      <p id="progressText"></p>
+      <button type="button" class="admin-submit-btn" onclick="addCar()">➕ Shto Makinë në Flotë</button>
+    </div>
   </section>
 
   <!-- Gallery Header -->
@@ -140,7 +171,27 @@
   <p>&copy; 2026 MakinaMeQera &nbsp;·&nbsp; Made with ❤️ in Albania</p>
 </footer>
 
-<!-- Reservation Modal -->
+<!-- Floating Liquid Glass Dock -->
+<nav class="floating-dock" aria-label="Floating navigation">
+  <a href="index5.html" class="dock-item">
+    <span class="dock-ico">🏠</span>
+    <span data-key="dockHome">Home</span>
+  </a>
+  <a href="cars.html" class="dock-item active">
+    <span class="dock-ico">🚗</span>
+    <span data-key="dockCars">Makinat</span>
+  </a>
+  <a href="about.html" class="dock-item">
+    <span class="dock-ico">ℹ️</span>
+    <span data-key="dockAbout">Rreth Nesh</span>
+  </a>
+  <a href="https://wa.me/355675841006" target="_blank" rel="noopener" class="dock-item dock-wa">
+    <span class="dock-ico">💬</span>
+    <span>WhatsApp</span>
+  </a>
+</nav>
+
+<!-- Reservation Modal (Clients) -->
 <div id="reservationModal" class="modal" style="display:none;">
   <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalCarName">
     <button type="button" id="closeModal" aria-label="Close">&times;</button>
@@ -196,6 +247,52 @@
   </div>
 </div>
 
+<!-- Admin Edit Car Modal -->
+<div id="editCarModal" class="modal" style="display:none;">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="editCarTitle">
+    <button type="button" class="modal-close-btn" onclick="closeEditCarModal()" aria-label="Close">&times;</button>
+    <h2 id="editCarTitle" class="modal-title">✏️ Edito Makinën</h2>
+
+    <div class="modal-field">
+      <label for="editCarName">🚗 Emri i makinës</label>
+      <input type="text" id="editCarName" class="modal-input">
+    </div>
+    <div class="modal-field">
+      <label for="editCarPrice">💰 Çmimi për ditë (€)</label>
+      <input type="number" id="editCarPrice" class="modal-input" min="1">
+    </div>
+    <div class="modal-date-grid">
+      <div class="modal-field">
+        <label for="editCarTransmission">⚙️ Kambio</label>
+        <select id="editCarTransmission" class="modal-input">
+          <option value="">—</option>
+          <option value="Automatik">Automatik</option>
+          <option value="Manual">Manual</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label for="editCarFuel">⛽ Karburanti</label>
+        <select id="editCarFuel" class="modal-input">
+          <option value="">—</option>
+          <option value="Naftë">Naftë</option>
+          <option value="Benzinë">Benzinë</option>
+          <option value="Hibrid">Hibrid</option>
+          <option value="Elektrik">Elektrik</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-field">
+      <label for="editCarSeats">💺 Vende</label>
+      <input type="text" id="editCarSeats" class="modal-input" placeholder="psh. 5 vende">
+    </div>
+
+    <div class="modal-buttons">
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="saveCarEdit()">💾 Ruaj Ndryshimet</button>
+      <button type="button" class="btn btn-ghost" style="width:100%;" onclick="closeEditCarModal()">Anulo</button>
+    </div>
+  </div>
+</div>
+
 <!-- Image Lightbox -->
 <div id="imageModal" class="image-modal" style="display:none;">
   <button type="button" class="close-image" onclick="closeImageModal()" aria-label="Close">&times;</button>
@@ -211,6 +308,6 @@
 </div>
 
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=5"></script>
+<script type="module" src="javascript5.js?v=6"></script>
 </body>
 </html>

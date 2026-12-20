@@ -43,6 +43,9 @@ const STRINGS = {
     navHome:           "🏠 Home",
     navCars:           "🚗 Galeria e Makinave",
     navAbout:          "ℹ️ Rreth Nesh",
+    dockHome:          "Home",
+    dockCars:          "Makinat",
+    dockAbout:         "Rreth Nesh",
     loading:           "⌛ Duke ngarkuar makinat, ju lutem prisni...",
     loadError:         "❌ Gabim gjatë ngarkimit të makinave.",
     noCars:            "Nuk ka makina ende.",
@@ -50,9 +53,11 @@ const STRINGS = {
     carsWord:          "makina",
     reserveBtn:        "🚗 Rezervo Tani",
     unavailableBadge:  "⛔ E padisponueshme",
+    availPill:         "🟢 E lirë",
+    unavailPill:       "🔴 E zënë",
     availBtn:          "🟢 E disponueshme",
     unavailBtn:        "🔴 E padisponueshme",
-    editPriceBtn:      "✏️ Çmimi",
+    editPriceBtn:      "✏️ Edito",
     deleteBtn:         "🗑️ Fshi",
     totalLabel:        "Totali:",
     daysLabel:         "Ditë:",
@@ -91,6 +96,9 @@ const STRINGS = {
     navHome:           "🏠 Home",
     navCars:           "🚗 Car Gallery",
     navAbout:          "ℹ️ About Us",
+    dockHome:          "Home",
+    dockCars:          "Cars",
+    dockAbout:         "About",
     loading:           "⌛ Loading cars, please wait...",
     loadError:         "❌ Error loading cars.",
     noCars:            "No cars yet.",
@@ -98,9 +106,11 @@ const STRINGS = {
     carsWord:          "cars",
     reserveBtn:        "🚗 Reserve Now",
     unavailableBadge:  "⛔ Unavailable",
+    availPill:         "🟢 Available",
+    unavailPill:       "🔴 Unavailable",
     availBtn:          "🟢 Available",
     unavailBtn:        "🔴 Unavailable",
-    editPriceBtn:      "✏️ Price",
+    editPriceBtn:      "✏️ Edit",
     deleteBtn:         "🗑️ Delete",
     totalLabel:        "Total:",
     daysLabel:         "Days:",
@@ -261,30 +271,53 @@ function initSecretLogo() {
 //  6. AUTH STATE
 // ─────────────────────────────────────────────────────────────
 let currentUser = null;
+let allCars     = [];
+let allOrders   = [];
 
 onAuthStateChanged(auth, user => {
   const changed = Boolean(currentUser) !== Boolean(user);
   currentUser = user;
 
-  const adminSec  = document.getElementById('adminSection');
-  const logoutBtn = document.getElementById('logoutBtn');
-  const ordersSec = document.getElementById('ordersSection');
+  const dash = document.getElementById('adminDashboard');
+  const emailBadge = document.getElementById('adminEmailBadge');
 
   if (user) {
-    if (adminSec)  adminSec.style.display  = 'block';
-    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
-    if (ordersSec) { ordersSec.style.display = 'block'; loadOrders(); }
+    if (dash) dash.style.display = 'block';
+    if (emailBadge) emailBadge.textContent = user.email || 'Admin';
+    loadOrders();
   } else {
-    if (adminSec)  adminSec.style.display  = 'none';
-    if (logoutBtn) logoutBtn.style.display = 'none';
-    if (ordersSec) ordersSec.style.display = 'none';
+    if (dash) dash.style.display = 'none';
   }
 
-  // Re-render gallery so admin buttons appear/disappear cleanly after async auth check
+  updateDashboardKPIs();
+
+  // Re-render gallery so admin buttons appear and Reserve button is hidden for admin
   if (changed && allCars.length > 0 && document.getElementById('carGallery')) {
     renderGallery();
   }
 });
+
+window.setDashTab = function(tabName) {
+  document.querySelectorAll('.dash-tab[data-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.dash-panel[data-panel]').forEach(panel => {
+    panel.classList.toggle('active', panel.dataset.panel === tabName);
+  });
+};
+
+function updateDashboardKPIs() {
+  const availCars = allCars.filter(c => c.unavailable !== true).length;
+  setText('kpiCars', `${availCars} / ${allCars.length}`);
+  const nPend = allOrders.filter(o => orderStatusKey(o.status) === 'pending').length;
+  const nConf = allOrders.filter(o => orderStatusKey(o.status) === 'confirmed').length;
+  const rev   = allOrders
+    .filter(o => orderStatusKey(o.status) === 'confirmed')
+    .reduce((sum, o) => sum + (Number(o.totali) || 0), 0);
+  setText('kpiPending', String(nPend));
+  setText('kpiConfirmed', String(nConf));
+  setText('kpiRevenue', `€${rev}`);
+}
 
 document.getElementById('logoutBtn')?.addEventListener('click', async () => {
   try {
@@ -296,7 +329,6 @@ document.getElementById('logoutBtn')?.addEventListener('click', async () => {
 // ─────────────────────────────────────────────────────────────
 //  7. LOAD & RENDER CARS (with Search + Filter + Sort)
 // ─────────────────────────────────────────────────────────────
-let allCars = [];
 let galleryFilter = 'all';     // 'all' | 'available'
 let gallerySort   = 'newest';  // 'newest' | 'price-asc' | 'price-desc'
 let searchTerm    = '';
@@ -332,6 +364,7 @@ async function loadCars() {
     }
 
     renderGallery();
+    updateDashboardKPIs();
 
     // Highlight & scroll to shared car (?car=ID)
     if (urlCarId) {
@@ -485,7 +518,7 @@ function buildCarCard(car) {
     ? `<div class="car-specs">${specItems.map(s => `<span class="spec-chip">${s}</span>`).join('')}</div>`
     : '';
 
-  // Admin controls
+  // Admin controls (NO Reserve button when logged in as admin!)
   const adminHtml = currentUser ? `
     <div class="admin-controls">
       <button type="button" class="adm-btn adm-toggle ${unavailable ? 'unavail' : 'avail'}" data-action="toggle">
@@ -495,14 +528,21 @@ function buildCarCard(car) {
       <button type="button" class="adm-btn adm-delete" data-action="delete">${S.deleteBtn}</button>
     </div>` : '';
 
-  const actionHtml = unavailable
-    ? `<div class="unavail-badge">${S.unavailableBadge}</div>`
-    : `<button type="button" class="reserve-btn">${S.reserveBtn}</button>`;
+  const actionHtml = currentUser
+    ? ''
+    : (unavailable
+        ? `<div class="unavail-badge">${S.unavailableBadge}</div>`
+        : `<button type="button" class="reserve-btn">${S.reserveBtn}</button>`);
+
+  const statusPill = `<span class="status-dot-pill ${unavailable ? 'unavail' : 'avail'}">${unavailable ? S.unavailPill : S.availPill}</span>`;
 
   card.innerHTML = `
     ${sliderHtml}
     <div class="card-body ${unavailable ? 'card-unavail' : ''}">
-      <h3>${esc(carName)}</h3>
+      <div class="card-title-row">
+        <h3>${esc(carName)}</h3>
+        ${statusPill}
+      </div>
       <div class="price-tag">€${carPrice} <span>${S.perDay}</span></div>
       ${specsHtml}
       ${adminHtml}
@@ -544,7 +584,7 @@ function buildCarCard(car) {
 
   if (currentUser) {
     card.querySelector('[data-action="toggle"]')?.addEventListener('click', () => window.toggleAvail(car.id, unavailable));
-    card.querySelector('[data-action="edit"]')?.addEventListener('click', () => window.editPrice(car.id, carPrice));
+    card.querySelector('[data-action="edit"]')?.addEventListener('click', () => window.openEditCarModal(car.id));
     card.querySelector('[data-action="delete"]')?.addEventListener('click', () => window.deleteCar(car.id));
   }
 
@@ -696,10 +736,17 @@ function initModalsAndKeys() {
   });
   document.getElementById('closeModal')?.addEventListener('click', closeModal);
 
+  // Edit car modal backdrop click
+  const editModal = document.getElementById('editCarModal');
+  editModal?.addEventListener('click', e => {
+    if (e.target === editModal) window.closeEditCarModal();
+  });
+
   // Global keyboard shortcuts
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       closeModal();
+      window.closeEditCarModal();
       window.closeImageModal();
       closeDrawer();
     } else if (lightboxCar && e.key === 'ArrowRight') {
@@ -1196,25 +1243,58 @@ window.toggleAvail = async function(carId, currentlyUnavailable) {
   }
 };
 
-window.editPrice = async function(carId, currentPrice) {
+let editingCarId = null;
+
+window.openEditCarModal = function(carId) {
   if (!currentUser) return;
-  const promptMsg = lang === 'al'
-    ? `Çmimi aktual: €${currentPrice}\nShkruaj çmimin e ri (€):`
-    : `Current price: €${currentPrice}\nEnter new price (€):`;
-  const input = prompt(promptMsg);
-  if (input === null) return;
-  const newPrice = parseFloat(input);
-  if (isNaN(newPrice) || newPrice <= 0) {
-    showToast(lang === 'al' ? '⚠️ Çmim i pavlefshëm!' : '⚠️ Invalid price!');
+  const car = allCars.find(c => c.id === carId);
+  if (!car) return;
+  editingCarId = carId;
+  setVal('editCarName', getCarName(car));
+  setVal('editCarPrice', String(getCarPrice(car)));
+  setVal('editCarTransmission', car.transmission || '');
+  setVal('editCarFuel', car.fuel || '');
+  setVal('editCarSeats', car.seats || '');
+  const m = document.getElementById('editCarModal');
+  if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+};
+
+window.closeEditCarModal = function() {
+  const m = document.getElementById('editCarModal');
+  if (m && m.style.display !== 'none') {
+    m.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  editingCarId = null;
+};
+
+window.saveCarEdit = async function() {
+  if (!currentUser || !editingCarId) return;
+  const name         = document.getElementById('editCarName')?.value.trim();
+  const price        = parseFloat(document.getElementById('editCarPrice')?.value);
+  const transmission = document.getElementById('editCarTransmission')?.value.trim() || '';
+  const fuel         = document.getElementById('editCarFuel')?.value.trim() || '';
+  const seats        = document.getElementById('editCarSeats')?.value.trim() || '';
+
+  if (!name || isNaN(price) || price <= 0) {
+    showToast(lang === 'al' ? '⚠️ Plotëso emrin dhe çmimin e saktë!' : '⚠️ Enter valid name & price!');
     return;
   }
+
   try {
-    await updateDoc(doc(db, 'cars', carId), { price: newPrice });
-    showToast(lang === 'al' ? `✅ Çmimi u ndryshua: €${newPrice}` : `✅ Price updated: €${newPrice}`);
+    await updateDoc(doc(db, 'cars', editingCarId), {
+      name,
+      price,
+      transmission,
+      fuel,
+      seats
+    });
+    showToast(lang === 'al' ? '✅ Makina u përditësua!' : '✅ Car updated!');
+    window.closeEditCarModal();
     await loadCars();
   } catch (err) {
-    console.error('editPrice:', err);
-    showToast('❌ Gabim!');
+    console.error('saveCarEdit:', err);
+    showToast('❌ Gabim gjatë ruajtjes!');
   }
 };
 
@@ -1231,7 +1311,6 @@ window.shareCar = function(carId, carName) {
 // ─────────────────────────────────────────────────────────────
 //  15. ADMIN — ORDERS DASHBOARD
 // ─────────────────────────────────────────────────────────────
-let allOrders   = [];
 let orderFilter = 'all';
 let orderSearch = '';
 
@@ -1310,21 +1389,7 @@ function renderOrders() {
     return true;
   });
 
-  const nPend = allOrders.filter(o => orderStatusKey(o.status) === 'pending').length;
-  const nConf = allOrders.filter(o => orderStatusKey(o.status) === 'confirmed').length;
-  const nCanc = allOrders.filter(o => orderStatusKey(o.status) === 'cancelled').length;
-  const revenue = allOrders
-    .filter(o => orderStatusKey(o.status) === 'confirmed')
-    .reduce((sum, o) => sum + (Number(o.totali) || 0), 0);
-
-  if (stats) {
-    stats.innerHTML =
-      `⏳ Në pritje: <strong>${nPend}</strong> &nbsp;·&nbsp; ` +
-      `✅ Konfirmuar: <strong>${nConf}</strong> &nbsp;·&nbsp; ` +
-      `❌ Anuluar: <strong>${nCanc}</strong> &nbsp;·&nbsp; ` +
-      `💰 Të ardhura: <strong>€${revenue}</strong> &nbsp;·&nbsp; ` +
-      `Gjithsej: <strong>${allOrders.length}</strong>`;
-  }
+  updateDashboardKPIs();
 
   if (filtered.length === 0) {
     list.innerHTML = '<p class="gallery-msg">Nuk ka porosi për këtë filtër.</p>';

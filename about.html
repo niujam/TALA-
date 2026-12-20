@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08090c">
+  <meta name="theme-color" content="#eef3fa">
+  <meta name="description" content="Rreth MakinaMeQera — kushtet e qerasë, siguria dhe kontaktet tona në Shqipëri.">
+  <meta property="og:title" content="Rreth Nesh — MakinaMeQera">
+  <meta property="og:description" content="Kompania me besim dhe traditë për makina me qera në Shqipëri.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚗</text></svg>">
   <title>Rreth Nesh — MakinaMeQera</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="Style5.css?v=5">
+  <link rel="stylesheet" href="Style5.css?v=6">
 </head>
 <body>
 
@@ -25,22 +30,11 @@
 
   <div class="header-right">
     <button type="button" class="lang-btn" id="langBtn" onclick="toggleLang()" title="Switch language">🇬🇧 EN</button>
-    <button type="button" class="hamburger" id="hamburgerBtn" aria-label="Menu">
-      <span></span><span></span><span></span>
-    </button>
   </div>
 </header>
 
-<div class="drawer-overlay" id="drawerOverlay"></div>
-<nav class="nav-drawer" id="navDrawer" aria-label="Mobile navigation">
-  <a href="index5.html" data-key="navHome">🏠 Home</a>
-  <a href="cars.html" data-key="navCars">🚗 Galeria e Makinave</a>
-  <a href="about.html" class="active" data-key="navAbout">ℹ️ Rreth Nesh</a>
-</nav>
-
 <main class="about-main">
 
-  <!-- Hero -->
   <section class="about-hero">
     <div class="hero-tag" data-al="✦ Rreth Nesh" data-en="✦ About Us">✦ Rreth Nesh</div>
     <h1>
@@ -54,7 +48,6 @@
     </p>
   </section>
 
-  <!-- Stats -->
   <div class="about-stats">
     <div class="about-stat">
       <div class="num">50+</div>
@@ -70,7 +63,6 @@
     </div>
   </div>
 
-  <!-- Story -->
   <section class="story-card">
     <div class="section-label" data-al="Historia jonë" data-en="Our Story">Historia jonë</div>
     <h2 data-al="Kush jemi ne?" data-en="Who are we?">Kush jemi ne?</h2>
@@ -88,7 +80,6 @@
     </p>
   </section>
 
-  <!-- Values -->
   <div class="section-head">
     <h2 data-al="Vlerat tona" data-en="Our Values">Vlerat tona</h2>
   </div>
@@ -131,7 +122,6 @@
     </div>
   </div>
 
-  <!-- Rental Terms -->
   <section class="story-card">
     <div class="section-label" data-al="Rregullat" data-en="Policy">Rregullat</div>
     <h2 data-al="Kushtet e Qerasë" data-en="Rental Terms">Kushtet e Qerasë</h2>
@@ -149,7 +139,6 @@
     </ul>
   </section>
 
-  <!-- Contact Strip -->
   <section class="contact-strip">
     <div class="contact-info">
       <h3 data-al="📞 Na Kontaktoni" data-en="📞 Contact Us">📞 Na Kontaktoni</h3>
@@ -175,7 +164,27 @@
   <p>&copy; 2026 MakinaMeQera &nbsp;·&nbsp; Made with ❤️ in Albania</p>
 </footer>
 
+<!-- Floating Liquid Glass Dock -->
+<nav class="floating-dock" aria-label="Floating navigation">
+  <a href="index5.html" class="dock-item">
+    <span class="dock-ico">🏠</span>
+    <span data-key="dockHome">Home</span>
+  </a>
+  <a href="cars.html" class="dock-item">
+    <span class="dock-ico">🚗</span>
+    <span data-key="dockCars">Makinat</span>
+  </a>
+  <a href="about.html" class="dock-item active">
+    <span class="dock-ico">ℹ️</span>
+    <span data-key="dockAbout">Rreth Nesh</span>
+  </a>
+  <a href="https://wa.me/355675841006" target="_blank" rel="noopener" class="dock-item dock-wa">
+    <span class="dock-ico">💬</span>
+    <span>WhatsApp</span>
+  </a>
+</nav>
+
 <div id="custom-toast"></div>
-<script type="module" src="javascript5.js?v=5"></script>
+<script type="module" src="javascript5.js?v=6"></script>
 </body>
 </html>
